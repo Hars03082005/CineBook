@@ -1,143 +1,97 @@
-import { useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import api from '../api/axios';
 
-// LandingPage — Cinematic dark hero with animated particles
-// OOAD: Entry point for all actors (User, Admin)
-const LandingPage = () => {
-  const navigate = useNavigate();
-  const canvasRef = useRef(null);
+export default function LandingPage() {
+  const [movies, setMovies] = useState([]);
+  const [requestState, setRequestState] = useState('loading');
+  const [search, setSearch] = useState('');
+  const [genre, setGenre] = useState('');
+  const signedIn = Boolean(localStorage.getItem('token'));
 
-  // Animated star particles using Canvas
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-
-    const stars = Array.from({ length: 120 }, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      r: Math.random() * 1.5 + 0.3,
-      speed: Math.random() * 0.4 + 0.1,
-      opacity: Math.random(),
-      dir: Math.random() > 0.5 ? 1 : -1,
-    }));
-
-    let animId;
-    const animate = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      stars.forEach(s => {
-        s.opacity += 0.008 * s.dir;
-        if (s.opacity > 1 || s.opacity < 0) s.dir *= -1;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(0, 212, 255, ${s.opacity * 0.7})`;
-        ctx.fill();
-        s.y -= s.speed;
-        if (s.y < 0) s.y = canvas.height;
+    const controller = new AbortController();
+    api.get('/api/movies', { signal: controller.signal })
+      .then(({ data }) => {
+        setMovies(data.data ?? []);
+        setRequestState('ready');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setRequestState('error');
       });
-      animId = requestAnimationFrame(animate);
-    };
-    animate();
-    return () => cancelAnimationFrame(animId);
+    return () => controller.abort();
   }, []);
 
+  const featured = movies.find(movie => movie.posterUrl) ?? movies[0];
+  const genres = [...new Set(movies.map(movie => movie.genre).filter(Boolean))].sort();
+  const visible = movies.filter(movie =>
+    (!genre || movie.genre === genre) &&
+    movie.title.toLowerCase().includes(search.trim().toLowerCase())
+  );
+
   return (
-    <div style={{
-      minHeight: '100vh', background: 'radial-gradient(ellipse at center, #0d0d2b 0%, #050508 70%)',
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontFamily: "'Segoe UI', sans-serif", overflow: 'hidden', position: 'relative',
-    }}>
-      {/* Animated canvas background */}
-      <canvas ref={canvasRef} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
+    <div className="cinema-home">
+      <header className="cinema-header">
+        <Link className="cinema-logo" to="/">Cine<span>Book</span></Link>
+        <nav aria-label="Main navigation">
+          <a href="#now-showing">Now showing</a>
+          {signedIn ? <>
+            <Link to="/my-bookings">My bookings</Link>
+            <Link to="/profile">Profile</Link>
+          </> : <Link to="/user-login">Sign in</Link>}
+          <Link to={localStorage.getItem('role') === 'ADMIN' ? '/admin' : '/admin-login'}>Admin</Link>
+        </nav>
+      </header>
 
-      {/* Glowing orbs */}
-      <div style={{ position:'absolute', width:'600px', height:'600px', borderRadius:'50%',
-        background:'radial-gradient(circle, #00d4ff08, transparent 70%)',
-        top:'-100px', left:'-100px', pointerEvents:'none' }} />
-      <div style={{ position:'absolute', width:'500px', height:'500px', borderRadius:'50%',
-        background:'radial-gradient(circle, #8b00ff08, transparent 70%)',
-        bottom:'-100px', right:'-100px', pointerEvents:'none' }} />
+      <main>
+        <section className="cinema-hero">
+          {featured?.posterUrl && <img src={featured.posterUrl} alt="" className="cinema-backdrop" />}
+          <div className="cinema-hero-copy">
+            <p className="cinema-kicker">{featured ? 'Featured film' : 'CineBook'}</p>
+            <h1>{featured?.title ?? 'Find your next film'}</h1>
+            {featured && <p className="cinema-meta">
+              {[featured.genre, featured.language, featured.durationMinutes && `${featured.durationMinutes} min`]
+                .filter(Boolean).join(' ? ')}
+            </p>}
+            {featured?.description && <p>{featured.description}</p>}
+            {featured
+              ? <Link className="cinema-button" to={`/movies/${featured.id}/shows`}>View showtimes</Link>
+              : <a className="cinema-button" href="#now-showing">Browse films</a>}
+          </div>
+        </section>
 
-      {/* Hero content */}
-      <div style={{ position: 'relative', textAlign: 'center', zIndex: 10, padding: '40px' }}>
+        <section className="cinema-catalog" id="now-showing">
+          <div className="cinema-catalog-heading">
+            <h2>Now showing</h2>
+            <div className="cinema-filters">
+              <input type="search" aria-label="Search films" placeholder="Search by title"
+                value={search} onChange={event => setSearch(event.target.value)} />
+              <select aria-label="Filter by genre" value={genre} onChange={event => setGenre(event.target.value)}>
+                <option value="">All genres</option>
+                {genres.map(value => <option key={value}>{value}</option>)}
+              </select>
+            </div>
+          </div>
 
-        {/* Film reel SVG icon */}
-        <div style={{ marginBottom: '24px', animation: 'spin 8s linear infinite', display: 'inline-block' }}>
-          <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
-            <circle cx="40" cy="40" r="38" stroke="#00d4ff" strokeWidth="2" strokeDasharray="6 4"/>
-            <circle cx="40" cy="40" r="12" stroke="#00d4ff" strokeWidth="2"/>
-            <circle cx="40" cy="40" r="4" fill="#00d4ff"/>
-            {[0,60,120,180,240,300].map((deg,i) => (
-              <circle key={i} cx={40 + 24*Math.cos(deg*Math.PI/180)} cy={40 + 24*Math.sin(deg*Math.PI/180)}
-                r="5" fill="#00d4ff44" stroke="#00d4ff" strokeWidth="1"/>
+          {requestState === 'loading' && <p role="status">Loading the film catalog?</p>}
+          {requestState === 'error' && <p role="alert">The film catalog is unavailable. Refresh to try again.</p>}
+          {requestState === 'ready' && !visible.length && <p>No films match your selection.</p>}
+          <div className="cinema-films">
+            {visible.map(movie => (
+              <Link className="cinema-film" key={movie.id} to={`/movies/${movie.id}/shows`}>
+                <div className="cinema-film-art">
+                  {movie.posterUrl ? <img src={movie.posterUrl} alt="" loading="lazy" />
+                    : <span aria-hidden="true">{movie.title.slice(0, 1)}</span>}
+                </div>
+                <div className="cinema-film-copy">
+                  <h3>{movie.title}</h3>
+                  <p>{[movie.genre, movie.language].filter(Boolean).join(' ? ')}</p>
+                </div>
+              </Link>
             ))}
-          </svg>
-        </div>
-
-        {/* Title */}
-        <h1 style={{
-          fontSize: '64px', fontWeight: '900', margin: '0 0 8px',
-          background: 'linear-gradient(135deg, #00d4ff 0%, #fff 50%, #ff6b00 100%)',
-          WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-          letterSpacing: '-2px', lineHeight: 1.1,
-        }}>CineBook</h1>
-
-        <p style={{
-          fontSize: '20px', color: '#8899bb', marginBottom: '8px', fontWeight: '300', letterSpacing: '4px',
-        }}>MOVIE TICKET BOOKING</p>
-
-        <div style={{
-          width: '120px', height: '2px', margin: '20px auto 32px',
-          background: 'linear-gradient(90deg, transparent, #00d4ff, transparent)',
-        }}/>
-
-        <p style={{ color: '#667799', marginBottom: '48px', fontSize: '16px', letterSpacing: '1px' }}>
-          🎬 Book tickets · Choose your seats · Enjoy the show
-        </p>
-
-        {/* CTA Buttons */}
-        <div style={{ display: 'flex', gap: '24px', justifyContent: 'center', flexWrap: 'wrap' }}>
-          <button onClick={() => navigate('/user-login')} style={btnStyle('#00d4ff')}>
-            🎟️ &nbsp;Login as User
-          </button>
-          <button onClick={() => navigate('/admin-login')} style={btnStyle('#ff6b00', '#8b00ff')}>
-            ⚡ &nbsp;Admin Portal
-          </button>
-        </div>
-
-        <p style={{ color: '#445566', marginTop: '32px', fontSize: '13px' }}>
-          New user? &nbsp;
-          <span onClick={() => navigate('/user-register')} style={{ color: '#00d4ff', cursor: 'pointer', textDecoration: 'underline' }}>
-            Create an account
-          </span>
-        </p>
-
-        {/* Tags */}
-        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', marginTop: '48px', flexWrap: 'wrap' }}>
-          {['React', 'Spring Boot', 'MongoDB', 'JWT', 'OOAD'].map(tag => (
-            <span key={tag} style={{
-              fontSize: '11px', padding: '4px 14px', borderRadius: '20px',
-              background: '#ffffff08', border: '1px solid #ffffff15', color: '#aabbcc',
-            }}>{tag}</span>
-          ))}
-        </div>
-      </div>
-
-      <style>{`
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      `}</style>
+          </div>
+        </section>
+      </main>
     </div>
   );
-};
-
-const btnStyle = (color, color2 = color) => ({
-  padding: '16px 40px', fontSize: '16px', fontWeight: '700', border: 'none',
-  borderRadius: '50px', cursor: 'pointer', letterSpacing: '1px',
-  background: `linear-gradient(135deg, ${color}, ${color2})`,
-  color: '#fff', boxShadow: `0 0 30px ${color}55`,
-  transition: 'all 0.3s ease', transform: 'scale(1)',
-});
-
-export default LandingPage;
+}

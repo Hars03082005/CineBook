@@ -4,31 +4,9 @@ import com.project.moviebooking.model.Booking;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
 
-/**
- * TicketFactory — Factory Pattern (Creational)
- * =============================================
- * PURPOSE:
- *   Creates the correct AbstractTicket subtype based on seat type.
- *   Client code (BookingService) never uses `new RegularTicket()` directly.
- *   Factory hides all instantiation logic.
- *
- * PATTERN: Factory Method
- * PACKAGE: com.project.moviebooking.patterns
- *
- * SOLID — O (Open/Closed): To add a new ticket type (e.g., RECLINER),
- *   add `case "RECLINER" → new ReclineTicket()`.
- *   No existing class changes needed.
- *
- * SOLID — L (LSP): All returned types extend AbstractTicket.
- *   Callers receive AbstractTicket and can call any method safely.
- *
- * GRASP — Creator: BookingService has the Booking data needed to
- *   create an AbstractTicket, so it delegates to this Factory.
- * =============================================
- */
+/** Creates a ticket subtype and assigns the reference used by the digital ticket. */
 @Component
 public class TicketFactory {
 
@@ -54,14 +32,8 @@ public class TicketFactory {
 
         // ── FACTORY SWITCH — decides which class to instantiate ──
         AbstractTicket ticket = switch (seatType.toUpperCase()) {
-            case "VIP"     -> {
-                System.out.println("🏆 [FACTORY] Creating VIP ticket");
-                yield new VIPTicket();
-            }
-            case "PREMIUM" -> {
-                System.out.println("⭐ [FACTORY] Creating PREMIUM ticket");
-                yield new PremiumTicket();
-            }
+            case "VIP" -> new VIPTicket();
+            case "PREMIUM" -> new PremiumTicket();
             default        -> {
                 System.out.println("🎟️ [FACTORY] Creating REGULAR ticket");
                 yield new RegularTicket();
@@ -97,33 +69,4 @@ public class TicketFactory {
         return ticket;
     }
 
-    /**
-     * Overloaded factory for seat list — determines dominant seat type
-     */
-    public AbstractTicket createTicket(List<String> seatNumbers,
-                                       Booking booking,
-                                       String movieTitle,
-                                       String theatreName,
-                                       String showDate,
-                                       String showTime,
-                                       String userName) {
-        String seatType = determineSeatType(seatNumbers);
-        return createTicket(seatType, booking, movieTitle,
-                theatreName, showDate, showTime, userName);
-    }
-
-    /**
-     * Determine dominant seat type from seat number prefixes
-     * Rows A–B → VIP, C–E → PREMIUM, F–J → REGULAR
-     */
-    public String determineSeatType(List<String> seatNumbers) {
-        if (seatNumbers == null || seatNumbers.isEmpty()) return "REGULAR";
-        long vip     = seatNumbers.stream()
-                .filter(s -> s.matches("^[AB].*")).count();
-        long premium = seatNumbers.stream()
-                .filter(s -> s.matches("^[CDE].*")).count();
-        if (vip > 0 && vip >= premium) return "VIP";
-        if (premium > 0)               return "PREMIUM";
-        return "REGULAR";
-    }
 }

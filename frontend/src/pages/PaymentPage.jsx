@@ -10,11 +10,7 @@ export default function PaymentPage() {
   const [booking, setBooking]     = useState(null);
   const [loading, setLoading]     = useState(true);
   const [method, setMethod]       = useState('UPI');
-  const [upiId, setUpiId]         = useState('');
-  const [cardNum, setCardNum]     = useState('');
-  const [bankName, setBankName]   = useState('');
-  const [expiry, setExpiry]       = useState('');
-  const [cvv, setCvv]             = useState('');
+  const [simulateDecline, setSimulateDecline] = useState(false);
   const [paying, setPaying]       = useState(false);
   const [success, setSuccess]     = useState(false);
   const [ticketId, setTicketId]   = useState(null);
@@ -44,9 +40,6 @@ export default function PaymentPage() {
 
   const handlePay = async () => {
     setError('');
-    if (method === 'UPI' && !upiId.includes('@')) { setError('Enter valid UPI ID (e.g., name@upi)'); return; }
-    if (method === 'CARD' && cardNum.replace(/\s/g,'').length < 16) { setError('Enter valid 16-digit card number'); return; }
-    if (method === 'NET_BANKING' && !bankName.trim()) { setError('Select a bank for net banking'); return; }
     if (secondsLeft === 0) { setError('Payment window expired. Please rebook seats.'); return; }
 
     setPaying(true);
@@ -54,9 +47,10 @@ export default function PaymentPage() {
       const res = await api.post('/api/payments/process', {
         bookingId,
         paymentMethod: method,
-        upiId: method === 'UPI' ? upiId : null,
-        cardNumber: method === 'CARD' ? cardNum.replace(/\s/g,'') : null,
-        bankName: method === 'NET_BANKING' ? bankName : null,
+        simulateDecline,
+
+
+
       });
       const tid = res.data.data?.ticket?.id;
       setTicketId(tid);
@@ -67,13 +61,9 @@ export default function PaymentPage() {
     } finally { setPaying(false); }
   };
 
-  const formatCard = (val) => {
-    const clean = val.replace(/\D/g,'').slice(0,16);
-    return clean.replace(/(.{4})/g,'$1 ').trim();
-  };
 
   if (loading) return (
-    <div style={{ minHeight:'100vh', background:'#07070e', display:'flex', alignItems:'center', justifyContent:'center' }}>
+    <div style={{ minHeight:'100vh', background:'#111010', display:'flex', alignItems:'center', justifyContent:'center' }}>
       <div style={spinner}/>
     </div>
   );
@@ -81,19 +71,19 @@ export default function PaymentPage() {
   // ── SUCCESS SCREEN ──
   if (success) return (
     <div style={{
-      minHeight:'100vh', background:'#07070e', display:'flex',
+      minHeight:'100vh', background:'#111010', display:'flex',
       flexDirection:'column', alignItems:'center', justifyContent:'center',
       fontFamily:"'Segoe UI',sans-serif",
     }}>
       <div style={{ textAlign:'center', animation:'fadeUp 0.6s ease' }}>
         <div style={{ fontSize:'80px', marginBottom:'16px', animation:'pulse 0.8s ease infinite' }}>🎉</div>
         <h2 style={{ color:'#00ff88', fontSize:'28px', fontWeight:'900', marginBottom:'8px' }}>
-          Payment Successful!
+          Simulated payment complete
         </h2>
-        <p style={{ color:'#667799', marginBottom:'4px' }}>
+        <p style={{ color:'#a99e97', marginBottom:'4px' }}>
           Your ticket is being generated...
         </p>
-        <div style={{ color:'#00d4ff', fontSize:'14px' }}>Redirecting to your ticket ✨</div>
+        <div style={{ color:'#efa75c', fontSize:'14px' }}>Redirecting to your ticket ✨</div>
         <div style={{ marginTop:'24px' }}>
           <div style={{ ...spinner, borderTop:'3px solid #00ff88' }} />
         </div>
@@ -114,10 +104,10 @@ export default function PaymentPage() {
   ];
 
   return (
-    <div style={{ minHeight:'100vh', background:'#07070e', fontFamily:"'Segoe UI',sans-serif" }}>
+    <div style={{ minHeight:'100vh', background:'#111010', fontFamily:"'Segoe UI',sans-serif" }}>
       <Navbar theme="user"/>
       <div style={{ maxWidth:'700px', margin:'0 auto', padding:'32px 24px' }}>
-        <button onClick={() => navigate(-1)} style={{ background:'none', border:'none', color:'#667799', cursor:'pointer', marginBottom:'20px', fontSize:'14px' }}>
+        <button onClick={() => navigate(-1)} style={{ background:'none', border:'none', color:'#a99e97', cursor:'pointer', marginBottom:'20px', fontSize:'14px' }}>
           ← Back
         </button>
 
@@ -128,10 +118,10 @@ export default function PaymentPage() {
         {/* Booking Summary */}
         {booking && (
           <div style={{
-            background:'rgba(0,212,255,0.05)', border:'1px solid #00d4ff22',
+            background:'rgba(0,212,255,0.05)', border:'1px solid #efa75c22',
             borderRadius:'16px', padding:'20px', marginBottom:'24px',
           }}>
-            <h3 style={{ color:'#00d4ff', margin:'0 0 12px', fontSize:'14px', textTransform:'uppercase', letterSpacing:'1px' }}>
+            <h3 style={{ color:'#efa75c', margin:'0 0 12px', fontSize:'14px', textTransform:'uppercase', letterSpacing:'1px' }}>
               Booking Summary
             </h3>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px' }}>
@@ -142,14 +132,14 @@ export default function PaymentPage() {
                 ['📋 Status', booking.status],
               ].map(([k,v]) => (
                 <div key={k}>
-                  <div style={{ color:'#667799', fontSize:'11px' }}>{k}</div>
+                  <div style={{ color:'#a99e97', fontSize:'11px' }}>{k}</div>
                   <div style={{ color:'#fff', fontWeight:'700', fontSize:'14px' }}>{v}</div>
                 </div>
               ))}
             </div>
             <div style={{ borderTop:'1px solid #ffffff11', marginTop:'12px', paddingTop:'12px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-              <span style={{ color:'#667799' }}>Total Amount</span>
-              <span style={{ color:'#00d4ff', fontSize:'24px', fontWeight:'900' }}>₹{booking.totalAmount}</span>
+              <span style={{ color:'#a99e97' }}>Total Amount</span>
+              <span style={{ color:'#efa75c', fontSize:'24px', fontWeight:'900' }}>₹{booking.totalAmount}</span>
             </div>
           </div>
         )}
@@ -157,7 +147,7 @@ export default function PaymentPage() {
         {/* Payment Method Cards */}
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'12px', marginBottom:'24px' }}>
           {methods.map(m => (
-            <div key={m.id} onClick={() => setMethod(m.id)} style={{
+            <button type="button" aria-pressed={method === m.id} key={m.id} onClick={() => setMethod(m.id)} style={{
               padding:'16px 12px', borderRadius:'14px', textAlign:'center',
               cursor:'pointer', transition:'all 0.2s',
               background: method===m.id ? `${m.color}20` : 'rgba(255,255,255,0.03)',
@@ -166,64 +156,16 @@ export default function PaymentPage() {
             }}>
               <div style={{ fontSize:'28px', marginBottom:'6px' }}>{m.icon}</div>
               <div style={{ color: method===m.id ? m.color : '#fff', fontWeight:'800', fontSize:'14px' }}>{m.label}</div>
-              <div style={{ color:'#667799', fontSize:'11px', marginTop:'2px' }}>{m.desc}</div>
-            </div>
+              <div style={{ color:'#a99e97', fontSize:'11px', marginTop:'2px' }}>{m.desc}</div>
+            </button>
           ))}
         </div>
 
-        {/* Method-specific inputs */}
-        <div style={{ background:'rgba(255,255,255,0.03)', borderRadius:'16px', padding:'20px', marginBottom:'20px' }}>
-          {method === 'UPI' && (
-            <div>
-              <label style={{ color:'#667799', fontSize:'13px', display:'block', marginBottom:'8px' }}>UPI ID</label>
-              <input placeholder="yourname@upi" value={upiId} onChange={e=>setUpiId(e.target.value)} style={inputStyle}/>
-              <p style={{ color:'#667799', fontSize:'12px', marginTop:'8px' }}>e.g., mobile@paytm · name@gpay · id@phonepe</p>
-            </div>
-          )}
-          {method === 'CARD' && (
-            <div style={{ display:'flex', flexDirection:'column', gap:'12px' }}>
-              <div>
-                <label style={{ color:'#667799', fontSize:'13px', display:'block', marginBottom:'6px' }}>Card Number</label>
-                <input placeholder="1234 5678 9012 3456" value={cardNum}
-                  onChange={e=>setCardNum(formatCard(e.target.value))} maxLength={19} style={inputStyle}/>
-              </div>
-              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'12px' }}>
-                <div>
-                  <label style={{ color:'#667799', fontSize:'13px', display:'block', marginBottom:'6px' }}>Expiry</label>
-                  <input placeholder="MM/YY" value={expiry} onChange={e=>setExpiry(e.target.value)} maxLength={5} style={inputStyle}/>
-                </div>
-                <div>
-                  <label style={{ color:'#667799', fontSize:'13px', display:'block', marginBottom:'6px' }}>CVV</label>
-                  <input placeholder="•••" value={cvv} onChange={e=>setCvv(e.target.value)} maxLength={3} type="password" style={inputStyle}/>
-                </div>
-              </div>
-            </div>
-          )}
-          {method === 'WALLET' && (
-            <div style={{ textAlign:'center', padding:'12px 0' }}>
-              <div style={{ fontSize:'36px', marginBottom:'8px' }}>👛</div>
-              <div style={{ color:'#fff', fontWeight:'700' }}>CineBook Wallet Balance</div>
-              <div style={{ color:'#ff8800', fontSize:'24px', fontWeight:'900', marginTop:'4px' }}>₹500.00</div>
-              <div style={{ color:'#667799', fontSize:'13px', marginTop:'8px' }}>
-                {booking?.totalAmount <= 500
-                  ? '✅ Sufficient balance'
-                  : '❌ Insufficient balance — please use another method'}
-              </div>
-            </div>
-          )}
-          {method === 'NET_BANKING' && (
-            <div>
-              <label style={{ color:'#667799', fontSize:'13px', display:'block', marginBottom:'8px' }}>Bank</label>
-              <select value={bankName} onChange={e => setBankName(e.target.value)} style={inputStyle}>
-                <option value="">Select your bank</option>
-                <option value="SBI">State Bank of India</option>
-                <option value="HDFC">HDFC Bank</option>
-                <option value="ICICI">ICICI Bank</option>
-                <option value="AXIS">Axis Bank</option>
-              </select>
-            </div>
-          )}
-        </div>
+        <p className="demo-note">This checkout simulates payment with fictional details.</p>
+        <label>
+          <input type="checkbox" checked={simulateDecline}
+            onChange={event => setSimulateDecline(event.target.checked)} /> Simulate a decline
+        </label>
 
         <div style={{ marginBottom:'12px', color: secondsLeft > 60 ? '#00ff88' : '#ff9900', fontSize:'13px', fontWeight:'700' }}>
           ⏱ Payment hold expires in: {String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:{String(secondsLeft % 60).padStart(2, '0')}
@@ -236,19 +178,19 @@ export default function PaymentPage() {
           </div>
         )}
 
-        <button onClick={handlePay} disabled={paying || secondsLeft === 0} style={{
+        <button onClick={handlePay} disabled={paying || secondsLeft === 0 || booking?.status !== 'PENDING'} style={{
           width:'100%', padding:'16px', borderRadius:'14px', border:'none',
-          background: (paying || secondsLeft === 0) ? '#1a3a3a' : 'linear-gradient(135deg,#00d4ff,#0066ff)',
+          background: (paying || secondsLeft === 0) ? '#1a3a3a' : 'linear-gradient(135deg,#efa75c,#a74430)',
           color:'#fff', fontWeight:'900', fontSize:'16px',
           cursor: (paying || secondsLeft === 0) ? 'not-allowed' : 'pointer',
-          boxShadow: (paying || secondsLeft === 0) ? 'none' : '0 8px 30px #00d4ff44',
+          boxShadow: (paying || secondsLeft === 0) ? 'none' : '0 8px 30px #efa75c44',
           transition:'all 0.2s',
         }}>
-          {secondsLeft === 0 ? 'Payment Expired' : paying ? '⏳ Processing Payment...' : `💰 Pay ₹${booking?.totalAmount || '—'}`}
+                    {secondsLeft === 0 ? 'Payment expired' : paying ? 'Processing simulation...' : `Simulate payment of ₹${booking?.totalAmount ?? 0}`}
         </button>
 
         <p style={{ color:'#445566', fontSize:'12px', textAlign:'center', marginTop:'12px' }}>
-          🔒 Secured by CineBook · 256-bit SSL Encryption
+          Simulated checkout
         </p>
       </div>
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
@@ -256,14 +198,9 @@ export default function PaymentPage() {
   );
 }
 
-const inputStyle = {
-  width:'100%', padding:'12px 16px', borderRadius:'10px',
-  background:'rgba(255,255,255,0.06)', border:'1px solid #ffffff22',
-  color:'#fff', fontSize:'15px', outline:'none', boxSizing:'border-box',
-};
 
 const spinner = {
   width:'40px', height:'40px', margin:'0 auto',
-  border:'3px solid #ffffff11', borderTop:'3px solid #00d4ff',
+  border:'3px solid #ffffff11', borderTop:'3px solid #efa75c',
   borderRadius:'50%', animation:'spin 0.8s linear infinite',
 };

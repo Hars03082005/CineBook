@@ -29,4 +29,5 @@ public interface SeatRepository extends MongoRepository<Seat, String>, ISeatRepo
 
     /** Release seats for a cancelled booking */
     List<Seat> findByShowIdAndSeatNumberIn(String showId, List<String> seatNumbers);
+    long countByBooked(boolean booked);
 }

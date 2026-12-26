@@ -1,3 +1,4 @@
+import { QRCodeSVG } from 'qrcode.react';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
@@ -5,7 +6,7 @@ import api from '../api/axios';
 const TYPE_STYLE = {
   VIP:     { color:'#ffd700', bg:'linear-gradient(135deg,#2d1a00,#4d3000)', border:'#ffd70044', label:'👑 VIP' },
   PREMIUM: { color:'#aa44ff', bg:'linear-gradient(135deg,#1a0a2e,#2d0a4e)', border:'#aa44ff44', label:'⭐ PREMIUM' },
-  REGULAR: { color:'#00d4ff', bg:'linear-gradient(135deg,#001a2e,#002a4e)', border:'#00d4ff44', label:'🎟️ REGULAR' },
+  REGULAR: { color:'#efa75c', bg:'linear-gradient(135deg,#001a2e,#002a4e)', border:'#efa75c44', label:'🎟️ REGULAR' },
 };
 
 export default function TicketPage() {
@@ -25,13 +26,13 @@ export default function TicketPage() {
   };
 
   if (loading) return (
-    <div style={{ minHeight:'100vh', background:'#07070e', display:'flex', alignItems:'center', justifyContent:'center' }}>
+    <div style={{ minHeight:'100vh', background:'#111010', display:'flex', alignItems:'center', justifyContent:'center' }}>
       <div style={spinner}/>
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
   if (!ticket) return (
-    <div style={{ minHeight:'100vh', background:'#07070e', display:'flex', alignItems:'center', justifyContent:'center', color:'#ff4466' }}>
+    <div style={{ minHeight:'100vh', background:'#111010', display:'flex', alignItems:'center', justifyContent:'center', color:'#ff4466' }}>
       Ticket not found.
     </div>
   );
@@ -61,7 +62,7 @@ export default function TicketPage() {
   };
 
   return (
-    <div style={{ minHeight:'100vh', background:'#07070e', fontFamily:"'Segoe UI',sans-serif",
+    <div style={{ minHeight:'100vh', background:'#111010', fontFamily:"'Segoe UI',sans-serif",
       display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', padding:'24px' }}>
 
       {/* Ticket card */}
@@ -104,15 +105,15 @@ export default function TicketPage() {
           </p>
           <div style={{ display:'flex', gap:'16px', marginTop:'12px' }}>
             <div>
-              <div style={{ color:'#667799', fontSize:'11px', textTransform:'uppercase', letterSpacing:'1px' }}>Date</div>
+              <div style={{ color:'#a99e97', fontSize:'11px', textTransform:'uppercase', letterSpacing:'1px' }}>Date</div>
               <div style={{ color:'#fff', fontWeight:'700' }}>{ticket.showDate}</div>
             </div>
             <div>
-              <div style={{ color:'#667799', fontSize:'11px', textTransform:'uppercase', letterSpacing:'1px' }}>Time</div>
+              <div style={{ color:'#a99e97', fontSize:'11px', textTransform:'uppercase', letterSpacing:'1px' }}>Time</div>
               <div style={{ color:'#fff', fontWeight:'700' }}>{ticket.showTime}</div>
             </div>
             <div>
-              <div style={{ color:'#667799', fontSize:'11px', textTransform:'uppercase', letterSpacing:'1px' }}>Seats</div>
+              <div style={{ color:'#a99e97', fontSize:'11px', textTransform:'uppercase', letterSpacing:'1px' }}>Seats</div>
               <div style={{ color:ts.color, fontWeight:'900' }}>{ticket.seatNumbers?.join(', ')}</div>
             </div>
           </div>
@@ -129,7 +130,7 @@ export default function TicketPage() {
 
         {/* Ticket Code */}
         <div style={{ padding:'16px 24px', textAlign:'center', borderBottom:`1px dashed ${ts.border}` }}>
-          <div style={{ color:'#667799', fontSize:'11px', marginBottom:'6px', letterSpacing:'1px' }}>TICKET CODE</div>
+          <div style={{ color:'#a99e97', fontSize:'11px', marginBottom:'6px', letterSpacing:'1px' }}>TICKET CODE</div>
           <div style={{
             fontFamily:'monospace', fontSize:'22px', fontWeight:'900',
             color: ts.color, letterSpacing:'3px',
@@ -141,26 +142,18 @@ export default function TicketPage() {
 
         {/* QR + Amount */}
         <div style={{ padding:'16px 24px', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-          {/* QR payload placeholder */}
-          <div style={{
-            width:'80px', height:'80px', background:'rgba(255,255,255,0.05)',
-            border:`1px solid ${ts.border}`, borderRadius:'10px',
-            display:'flex', alignItems:'center', justifyContent:'center',
-            flexDirection:'column', gap:'4px',
-          }}>
-            <div style={{ fontSize:'24px' }}>▣</div>
-            <div style={{ color:'#667799', fontSize:'9px' }}>QR CODE</div>
-          </div>
+          <QRCodeSVG value={qrPayload} size={104} marginSize={3}
+            title="CineBook ticket reference" />
 
           <div style={{ textAlign:'right' }}>
-            <div style={{ color:'#667799', fontSize:'12px' }}>Holder</div>
+            <div style={{ color:'#a99e97', fontSize:'12px' }}>Holder</div>
             <div style={{ color:'#fff', fontWeight:'700', marginBottom:'8px' }}>{ticket.userName || 'Guest'}</div>
-            <div style={{ color:'#667799', fontSize:'12px' }}>Amount Paid</div>
+            <div style={{ color:'#a99e97', fontSize:'12px' }}>Amount Paid</div>
             <div style={{ color:ts.color, fontSize:'22px', fontWeight:'900' }}>₹{ticket.totalAmount}</div>
           </div>
         </div>
 
-        <div style={{ padding:'0 24px 12px', color:'#667799', fontSize:'11px', wordBreak:'break-all' }}>
+        <div style={{ padding:'0 24px 12px', color:'#a99e97', fontSize:'11px', wordBreak:'break-all' }}>
           QR Payload: {qrPayload}
         </div>
 
@@ -202,7 +195,7 @@ export default function TicketPage() {
           style={{
             padding:'12px 24px', borderRadius:'12px',
             background:'transparent', border:'1px solid #ffffff22',
-            color:'#667799', fontWeight:'600', fontSize:'14px', cursor:'pointer',
+            color:'#a99e97', fontWeight:'600', fontSize:'14px', cursor:'pointer',
           }}>
           📋 My Bookings
         </button>
@@ -210,8 +203,8 @@ export default function TicketPage() {
           onClick={() => navigate('/movies')}
           style={{
             padding:'12px 24px', borderRadius:'12px',
-            background:'rgba(0,212,255,0.08)', border:'1px solid #00d4ff44',
-            color:'#00d4ff', fontWeight:'700', fontSize:'14px', cursor:'pointer',
+            background:'rgba(0,212,255,0.08)', border:'1px solid #efa75c44',
+            color:'#efa75c', fontWeight:'700', fontSize:'14px', cursor:'pointer',
           }}>
           🎬 Book More
         </button>
@@ -227,6 +220,6 @@ export default function TicketPage() {
 
 const spinner = {
   width:'40px', height:'40px',
-  border:'3px solid #ffffff11', borderTop:'3px solid #00d4ff',
+  border:'3px solid #ffffff11', borderTop:'3px solid #efa75c',
   borderRadius:'50%', animation:'spin 0.8s linear infinite',
 };

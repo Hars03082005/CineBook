@@ -8,7 +8,10 @@ import Toast from '../components/Toast';
 // OOAD: Actor: Admin; Use Cases: Manage Movies, Shows, Theatres
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const [tab, setTab] = useState('movies');
+  const [tab, setTab] = useState('overview');
+  const [summary, setSummary] = useState(null);
+  const [refunds, setRefunds] = useState([]);
+  const [bookings, setBookings] = useState([]);
   const [movies, setMovies] = useState([]);
   const [shows, setShows] = useState([]);
   const [theatres, setTheatres] = useState([]);
@@ -24,7 +27,7 @@ const AdminDashboard = () => {
     rating:7.0, description:'', posterUrl:'', director:'', certificate:'UA', cast:[]
   });
   const [showForm, setShowForm] = useState({
-    movieId:'', theatreId:'', showDate:'', showTime:'', ticketPrice:150, screen:'Screen 1', availableSeats:150
+    movieId:'', theatreId:'', showDate:'', showTime:'', price:150, screen:'Screen 1', availableSeats:150
   });
   const [theatreForm, setTheatreForm] = useState({
     name:'', location:'', city:'', totalSeats:150, rows:10, columns:15
@@ -35,7 +38,16 @@ const AdminDashboard = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      if (tab==='movies') {
+      if (tab==='overview') {
+        const [report, ledger, history] = await Promise.all([
+          api.get('/api/admin/reports/summary'),
+          api.get('/api/admin/refunds'),
+          api.get('/api/admin/bookings'),
+        ]);
+        setSummary(report.data.data?.metrics);
+        setRefunds(ledger.data.data ?? []);
+        setBookings((history.data.data ?? []).map(row => row.booking).slice(-10).reverse());
+      } else if (tab==='movies') {
         const res = await api.get('/api/admin/movies');
         setMovies(res.data.data || []);
       } else if (tab==='shows') {
@@ -44,7 +56,7 @@ const AdminDashboard = () => {
           api.get('/api/admin/movies'),
           api.get('/api/admin/theatres'),
         ]);
-        setShows(sr.data.data || []);
+        setShows((sr.data.data || []).map(row => ({ ...row.show, movieTitle: row.movieTitle, theatreName: row.theatreName, bookedCount: row.bookedCount })));
         setMovies(mr.data.data || []);
         setTheatres(tr.data.data || []);
       } else {
@@ -107,19 +119,16 @@ const AdminDashboard = () => {
     rating:7.0, description:'', posterUrl:'', director:'', certificate:'UA', cast:[]
   });
 
-  const tabs = ['movies','shows','theatres'];
+  const tabs = ['overview','movies','shows','theatres'];
   const accent = '#ff6b00';
 
   return (
     <div style={{ minHeight:'100vh', background:'#080810', fontFamily:"'Segoe UI', sans-serif" }}>
       <Navbar theme="admin"/>
 
-      <div style={{ display:'flex', minHeight:'calc(100vh - 64px)' }}>
+      <div className="admin-layout">
         {/* Sidebar */}
-        <div style={{
-          width:'220px', background:'rgba(139,0,255,0.05)',
-          borderRight:'1px solid #8b00ff22', padding:'24px 16px', flexShrink:0,
-        }}>
+        <aside className="admin-sidebar">
           <div style={{ color:'#8899bb', fontSize:'11px', fontWeight:'700', letterSpacing:'2px', marginBottom:'16px' }}>
             MANAGEMENT
           </div>
@@ -133,28 +142,14 @@ const AdminDashboard = () => {
               textAlign:'left', display:'flex', alignItems:'center', gap:'10px',
               transition:'all 0.2s',
             }}>
-              {t==='movies'?'🎬':t==='shows'?'📅':'🏛️'} {t.charAt(0).toUpperCase()+t.slice(1)}
+              {t.charAt(0).toUpperCase()+t.slice(1)}
             </button>
           ))}
 
-          {/* Quick stats */}
-          <div style={{ marginTop:'32px', borderTop:'1px solid #ffffff11', paddingTop:'20px' }}>
-            <div style={{ color:'#8899bb', fontSize:'11px', fontWeight:'700', letterSpacing:'2px', marginBottom:'12px' }}>STATS</div>
-            {[
-              { label:'Movies', val: movies.length, color:'#ff6b00' },
-              { label:'Shows', val: shows.length, color:'#8b00ff' },
-              { label:'Theatres', val: theatres.length, color:'#00d4ff' },
-            ].map(s => (
-              <div key={s.label} style={{ display:'flex', justifyContent:'space-between', marginBottom:'8px' }}>
-                <span style={{ color:'#667799', fontSize:'13px' }}>{s.label}</span>
-                <span style={{ color:s.color, fontWeight:'700' }}>{s.val}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        </aside>
 
         {/* Main content */}
-        <div style={{ flex:1, padding:'32px', overflowY:'auto' }}>
+        <div className="admin-content">
           {/* Header */}
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'28px' }}>
             <h1 style={{
@@ -162,9 +157,9 @@ const AdminDashboard = () => {
               background:'linear-gradient(135deg, #ff6b00, #ffcc00)',
               WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent', margin:0,
             }}>
-              {tab==='movies'?'🎬 Movie Management':tab==='shows'?'📅 Show Management':'🏛️ Theatre Management'}
+              {tab==='overview' ? 'Cinema overview' : tab==='movies' ? 'Movie management' : tab==='shows' ? 'Show management' : 'Theatre management'}
             </h1>
-            <button onClick={() => {
+            {tab!=='overview' && <button onClick={() => {
               if (tab==='movies') { resetMovieForm(); setEditMovie(null); setShowMovieModal(true); }
               else if (tab==='shows') setShowShowModal(true);
               else setShowTheatreModal(true);
@@ -174,10 +169,36 @@ const AdminDashboard = () => {
               fontWeight:'700', fontSize:'14px', boxShadow:'0 0 20px #ff6b0033',
             }}>
               + Add {tab==='movies'?'Movie':tab==='shows'?'Show':'Theatre'}
-            </button>
+            </button>}
           </div>
 
-          {loading && <div style={{ textAlign:'center', padding:'60px', color:'#667799' }}>Loading...</div>}
+          {!loading && tab==='overview' && summary && <>
+            <dl className="admin-metrics">
+              {[
+                ['Bookings', summary.totalBookings],
+                ['Confirmed', summary.confirmedBookings],
+                ['Cancelled', summary.cancelledBookings],
+                ['Unavailable seats', `${summary.reservedSeats} / ${summary.totalSeats}`],
+                ['Simulated gross', `?${summary.simulatedGross.toFixed(2)}`],
+                ['Simulated net', `?${summary.simulatedNet.toFixed(2)}`],
+                ['Simulated refunds', `?${summary.simulatedRefunds.toFixed(2)}`],
+              ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl>
+            <h2>Bookings by date</h2>
+            <ul className="admin-list">{Object.entries(summary.bookingsByDate).slice(-14).map(([date, count]) =>
+              <li key={date}>{date}<strong>{count}</strong></li>)}</ul>
+            {!Object.keys(summary.bookingsByDate).length && <p>No bookings recorded.</p>}
+            <h2>Recent bookings</h2>
+            <ul className="admin-list">{bookings.map(booking =>
+              <li key={booking.id}>{booking.id}<strong>{booking.status}</strong></li>)}</ul>
+            {!bookings.length && <p>No recent bookings.</p>}
+            <h2>Simulated refunds</h2>
+            <ul className="admin-list">{refunds.slice(-10).reverse().map(refund =>
+              <li key={refund.id}>{refund.bookingId}<strong>?{refund.refundAmount?.toFixed(2)}</strong></li>)}</ul>
+            {!refunds.length && <p>No refunds recorded.</p>}
+          </>}
+
+          {loading && <div style={{ textAlign:'center', padding:'60px', color:'#a99e97' }}>Loading...</div>}
 
           {/* ----- MOVIES TABLE ----- */}
           {!loading && tab==='movies' && (
@@ -212,14 +233,14 @@ const AdminDashboard = () => {
                       </td>
                       <td style={{ padding:'14px 16px' }}>
                         <div style={{ display:'flex', gap:'8px' }}>
-                          <button onClick={() => openEditMovie(m)} style={actionBtn('#00d4ff')}>Edit</button>
+                          <button onClick={() => openEditMovie(m)} style={actionBtn('#efa75c')}>Edit</button>
                           <button onClick={() => deleteMovie(m.id)} style={actionBtn('#ff4466')}>Delete</button>
                         </div>
                       </td>
                     </tr>
                   ))}
                   {movies.length===0 && (
-                    <tr><td colSpan={8} style={{ padding:'60px', textAlign:'center', color:'#667799' }}>
+                    <tr><td colSpan={8} style={{ padding:'60px', textAlign:'center', color:'#a99e97' }}>
                       No movies yet. Add your first movie!
                     </td></tr>
                   )}
@@ -234,7 +255,7 @@ const AdminDashboard = () => {
               <table style={{ width:'100%', borderCollapse:'collapse' }}>
                 <thead>
                   <tr style={{ borderBottom:'1px solid #ffffff11' }}>
-                    {['Movie ID','Theatre ID','Date','Time','Price','Seats Left','Screen'].map(h => (
+                    {['Movie','Theatre','Date','Time','Price','Seats left','Unavailable'].map(h => (
                       <th key={h} style={{ padding:'12px 16px', textAlign:'left', color:'#8899bb',
                         fontSize:'12px', fontWeight:'700', letterSpacing:'1px', textTransform:'uppercase' }}>{h}</th>
                     ))}
@@ -243,21 +264,21 @@ const AdminDashboard = () => {
                 <tbody>
                   {shows.map(s => (
                     <tr key={s.id} style={{ borderBottom:'1px solid #ffffff08' }}>
-                      <td style={{ padding:'14px 16px', color:'#ccc', fontSize:'12px' }}>{s.movieId?.slice(-8)}</td>
-                      <td style={{ padding:'14px 16px', color:'#ccc', fontSize:'12px' }}>{s.theatreId?.slice(-8)}</td>
+                      <td style={{ padding:'14px 16px', color:'#ccc', fontSize:'12px' }}>{s.movieTitle || s.movieId}</td>
+                      <td style={{ padding:'14px 16px', color:'#ccc', fontSize:'12px' }}>{s.theatreName || s.theatreId}</td>
                       <td style={{ padding:'14px 16px', color:'#fff', fontWeight:'600' }}>{String(s.showDate)}</td>
                       <td style={{ padding:'14px 16px', color:'#fff' }}>{String(s.showTime)}</td>
-                      <td style={{ padding:'14px 16px', color:'#ff6b00', fontWeight:'700' }}>₹{s.ticketPrice}</td>
+                      <td style={{ padding:'14px 16px', color:'#ff6b00', fontWeight:'700' }}>₹{s.price}</td>
                       <td style={{ padding:'14px 16px' }}>
                         <span style={{ color: s.availableSeats>20?'#00ff88':'#ffaa00', fontWeight:'700' }}>
                           {s.availableSeats}
                         </span>
                       </td>
-                      <td style={{ padding:'14px 16px', color:'#aaa' }}>{s.screen}</td>
+                      <td style={{ padding:'14px 16px', color:'#aaa' }}>{s.bookedCount}</td>
                     </tr>
                   ))}
                   {shows.length===0 && (
-                    <tr><td colSpan={7} style={{ padding:'60px', textAlign:'center', color:'#667799' }}>
+                    <tr><td colSpan={7} style={{ padding:'60px', textAlign:'center', color:'#a99e97' }}>
                       No shows yet. Create a show!
                     </td></tr>
                   )}
@@ -287,7 +308,7 @@ const AdminDashboard = () => {
                 </div>
               ))}
               {theatres.length===0 && (
-                <div style={{ gridColumn:'1/-1', textAlign:'center', padding:'60px', color:'#667799' }}>
+                <div style={{ gridColumn:'1/-1', textAlign:'center', padding:'60px', color:'#a99e97' }}>
                   No theatres yet. Add a theatre!
                 </div>
               )}
@@ -353,7 +374,7 @@ const AdminDashboard = () => {
             {[
               { label:'Show Date', field:'showDate', type:'date' },
               { label:'Show Time', field:'showTime', type:'time' },
-              { label:'Ticket Price (₹)', field:'ticketPrice', type:'number', placeholder:'150' },
+              { label:'Ticket Price (₹)', field:'price', type:'number', placeholder:'150' },
               { label:'Screen', field:'screen', type:'text', placeholder:'Screen 1' },
             ].map(({ label, field, type, placeholder }) => (
               <div key={field} style={{ marginBottom:'14px' }}>
@@ -408,7 +429,7 @@ const Modal = ({ title, children, onClose }) => (
     }} onClick={e => e.stopPropagation()}>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'24px' }}>
         <h2 style={{ color:'#ff6b00', margin:0, fontSize:'20px' }}>{title}</h2>
-        <button onClick={onClose} style={{ background:'none', border:'none', color:'#667799',
+        <button onClick={onClose} style={{ background:'none', border:'none', color:'#a99e97',
           fontSize:'24px', cursor:'pointer' }}>×</button>
       </div>
       {children}

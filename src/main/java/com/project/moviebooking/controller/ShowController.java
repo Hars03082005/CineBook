@@ -23,13 +23,13 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/shows")
 @RequiredArgsConstructor
-@CrossOrigin(origins = {"http://localhost:3000","http://localhost:3001","http://localhost:5173"})
 public class ShowController {
 
     private final ShowRepository    showRepository;
     private final SeatRepository    seatRepository;
     private final MovieRepository   movieRepository;
     private final TheatreRepository theatreRepository;
+    private final com.project.moviebooking.service.PricingService pricingService;
 
     /**
      * GET /api/shows/movie/{movieId}
@@ -111,6 +111,7 @@ public class ShowController {
         response.put("movie",      movie);
         response.put("theatre",    theatre);
         response.put("totalSeats", seats.size());
+        response.put("convenienceFeePerSeat", pricingService.calculateConvenienceFee(1));
         response.put("bookedCount", seats.stream().filter(Seat::isBooked).count());
         response.put("availableCount", seats.stream().filter(s -> !s.isBooked()).count());
 

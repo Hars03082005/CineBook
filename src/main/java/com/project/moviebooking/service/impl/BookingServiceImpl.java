@@ -8,30 +8,23 @@ import com.project.moviebooking.patterns.builder.BookingBuilder;
 import com.project.moviebooking.patterns.state.BookingContext;
 import com.project.moviebooking.repository.*;
 import com.project.moviebooking.service.BookingService;
-import com.project.moviebooking.service.NotificationService;
 import com.project.moviebooking.service.PricingService;
 import com.project.moviebooking.service.RefundService;
-import com.project.moviebooking.service.SeatService;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import org.bson.types.ObjectId;
+import org.springframework.context.ApplicationEventPublisher;
 import com.project.moviebooking.service.UserProfileService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
-/**
- * BookingServiceImpl — Atomic seat locking + TicketFactory + Observer
- * =====================================================================
- * SOLID: D — implements BookingService (interface), not imported by controllers
- * SOLID: S — ONLY booking lifecycle logic
- * GRASP: Creator — creates Ticket (has all booking data)
- * GRASP: Information Expert — validates seat availability (has seat data)
- * =====================================================================
- */
 @Service
 @RequiredArgsConstructor
 public class BookingServiceImpl implements BookingService {
@@ -43,12 +36,14 @@ public class BookingServiceImpl implements BookingService {
     private final TheatreRepository  theatreRepository;
     private final TicketRepository   ticketRepository;
     private final TicketFactory      ticketFactory;        // FACTORY Pattern
-    private final NotificationService notificationService;  // OBSERVER facade
     private final UserProfileService userProfileService;
     private final PaymentRepository  paymentRepository;
     private final PricingService pricingService;
     private final RefundService refundService;
-    private final SeatService seatService;
+    private final ApplicationEventPublisher events;
+
+    @Value("${cinebook.hold-minutes}")
+    private int holdMinutes;
 
     private final BookingContext bookingContext = new BookingContext();
 
@@ -56,6 +51,7 @@ public class BookingServiceImpl implements BookingService {
     // CREATE BOOKING — Atomic seat locking (all-or-nothing)
     // ─────────────────────────────────────────────────────────────
     @Override
+    @Transactional
     public Booking createBooking(BookingRequest request, String userId) {
 
         Show show = showRepository.findById(request.getShowId())
@@ -75,49 +71,15 @@ public class BookingServiceImpl implements BookingService {
         if (requested.size() > 8)
             throw new RuntimeException("Cannot book more than 8 seats at once.");
 
-        // Prevent duplicate booking attempts by same user for same show + same seats.
-        Set<String> requestedSet = requested.stream().collect(Collectors.toSet());
-        List<Booking> existingForUser = bookingRepository.findByUserIdAndShowId(userId, show.getId());
-        boolean duplicate = existingForUser.stream()
-                .filter(b -> !"CANCELLED".equals(b.getStatus()) && !"EXPIRED".equals(b.getStatus()))
-                .anyMatch(b -> b.getSeatNumbers() != null && b.getSeatNumbers().stream().anyMatch(requestedSet::contains));
-        if (duplicate) {
-            throw new RuntimeException("Duplicate booking prevented: some selected seats are already reserved by you for this show.");
+        Set<String> uniqueSeats = Set.copyOf(requested);
+        if (uniqueSeats.size() != requested.size()) {
+            throw new IllegalArgumentException("Duplicate seat numbers are not allowed.");
         }
-
-        if (!seatService.checkAvailability(show.getId(), requested)) {
-            throw new RuntimeException("Some selected seats are no longer available.");
+        List<Seat> seats = seatRepository.findByShowIdAndSeatNumberIn(show.getId(), requested);
+        if (seats.size() != requested.size() || seats.stream().anyMatch(Seat::isBooked)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Some selected seats are unavailable.");
         }
-
-        // ── PHASE 1: Validate ALL seats ──
-        List<Seat> seatsToBook = new ArrayList<>();
-        double totalAmount = 0;
-
-        for (String seatNum : requested) {
-            Seat seat = seatRepository
-                    .findByShowIdAndSeatNumber(show.getId(), seatNum)
-                    .orElseThrow(() -> new RuntimeException(
-                            "Seat " + seatNum + " not found."));
-            if (seat.isBooked())
-                throw new RuntimeException(
-                        "Seat " + seatNum + " is already booked. Choose another.");
-            seatsToBook.add(seat);
-            totalAmount += seat.getPrice();
-        }
-
-        // ── PHASE 2: Lock ALL seats atomically ──
-        for (Seat seat : seatsToBook) {
-            seat.setBooked(true);
-            seat.setBookedByUserId(userId);
-        }
-        seatRepository.saveAll(seatsToBook);
-        System.out.println("🔒 [BOOKING] Locked " + seatsToBook.size() + " seats for user: " + userId);
-
-        // ── PHASE 3: Update show counters ──
-        show.getBookedSeats().addAll(requested);
-        show.setAvailableSeats(Math.max(0, show.getAvailableSeats() - requested.size()));
-        showRepository.save(show);
-
+        double totalAmount = seats.stream().mapToDouble(Seat::getPrice).sum();
         // ── PHASE 4: Create PENDING booking ──
         double convenienceFee = pricingService.calculateConvenienceFee(requested.size());
         Booking booking = new BookingBuilder()
@@ -128,24 +90,35 @@ public class BookingServiceImpl implements BookingService {
             .setSeats(requested)
             .setConvenienceFee(convenienceFee)
             .setTotalAmount(pricingService.calculateTotal(totalAmount, requested.size()))
-            .setPaymentTimeoutMinutes(10)
+            .setPaymentTimeoutMinutes(holdMinutes)
             .build();
 
-        Booking saved = bookingRepository.save(booking);
-        System.out.println("✅ [BOOKING] Pending booking created: " + saved.getId());
-        return saved;
+        // Use the same reservation identity on each seat and the booking.
+        booking.setId(new ObjectId().toHexString());
+        if (booking.getHoldExpiresAt().isAfter(showStart)) {
+            booking.setHoldExpiresAt(showStart);
+        }
+        for (Seat seat : seats) {
+            seat.hold(userId);
+            seat.setBookingId(booking.getId());
+        }
+        seatRepository.saveAll(seats);
+        refreshAvailability(show);
+        return bookingRepository.save(booking);
     }
 
     // ─────────────────────────────────────────────────────────────
     // CONFIRM BOOKING — called after payment success
     // ─────────────────────────────────────────────────────────────
     @Override
+    @Transactional
     public Ticket confirmBookingAndIssueTicket(String bookingId, String paymentId, String userEmail) {
 
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new RuntimeException("Booking not found: " + bookingId));
+        requirePayable(booking);
         booking.setStatus(bookingContext.transition(booking.getStatus(), "CONFIRMED"));
-        booking.setBookingState("PaymentPending");
+        booking.setBookingState("TicketBooked");
         booking.setPaymentState("PaymentSuccess");
         booking.setCancellationState("TicketBooked");
         booking.setPaymentId(paymentId);
@@ -160,8 +133,13 @@ public class BookingServiceImpl implements BookingService {
         catch (Exception ignored) {}
 
         // ── FACTORY PATTERN: create correct ticket type ──
+        List<Seat> bookedSeats = seatRepository.findByShowIdAndSeatNumberIn(
+                booking.getShowId(), booking.getSeatNumbers());
+        String category = bookedSeats.stream().anyMatch(seat -> "VIP".equals(seat.getSeatType())) ? "VIP"
+                : bookedSeats.stream().anyMatch(seat -> "PREMIUM".equals(seat.getSeatType())) ? "PREMIUM"
+                : "REGULAR";
         AbstractTicket abstractTicket = ticketFactory.createTicket(
-                booking.getSeatNumbers(), booking,
+                category, booking,
                 movie.getTitle(),
                 theatre.getName() + " — " + theatre.getCity(),
                 show.getShowDate().toString(),
@@ -186,14 +164,7 @@ public class BookingServiceImpl implements BookingService {
 
         Ticket savedTicket = ticketRepository.save(ticket);
 
-        // ── OBSERVER PATTERN: fire email + SMS events ──
-        notificationService.sendConfirmation(
-                booking.getId(), booking.getUserId(), userEmail,
-                movie.getTitle(), savedTicket.getTicketCode(),
-                booking.getTotalAmount(),
-                String.join(", ", booking.getSeatNumbers())
-        );
-
+        events.publishEvent(new BookingCompleted(booking, savedTicket, userEmail));
         return savedTicket;
     }
 
@@ -201,12 +172,13 @@ public class BookingServiceImpl implements BookingService {
     // CANCEL BOOKING
     // ─────────────────────────────────────────────────────────────
     @Override
+    @Transactional
     public Booking cancelBooking(String bookingId, String userId) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new RuntimeException("Booking not found"));
 
         if (!booking.getUserId().equals(userId))
-            throw new RuntimeException("Unauthorized to cancel this booking.");
+            throw new org.springframework.security.access.AccessDeniedException("Unauthorized to cancel this booking.");
         if ("CANCELLED".equals(booking.getStatus()))
             throw new RuntimeException("Booking already cancelled.");
         if ("EXPIRED".equals(booking.getStatus()))
@@ -216,8 +188,6 @@ public class BookingServiceImpl implements BookingService {
         CancellationPreview preview = getCancellationPreview(bookingId, userId);
         booking.setCancellationState("CheckingPolicy");
         if (!preview.isCancellable()) {
-            booking.setCancellationState("CancellationRejected");
-            bookingRepository.save(booking);
             throw new RuntimeException(preview.getReason());
         }
 
@@ -242,8 +212,7 @@ public class BookingServiceImpl implements BookingService {
         });
 
         booking.setStatus(bookingContext.transition(booking.getStatus(), "CANCELLED"));
-        booking.setCancellationState("RefundCompleted");
-        booking.setPaymentState("PaymentSuccess");
+        booking.setCancellationState("CancellationCompleted");
         return bookingRepository.save(booking);
     }
 
@@ -253,7 +222,7 @@ public class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new RuntimeException("Booking not found"));
 
         if (!booking.getUserId().equals(userId)) {
-            throw new RuntimeException("Unauthorized to view cancellation policy for this booking.");
+            throw new org.springframework.security.access.AccessDeniedException("Unauthorized to view cancellation policy for this booking.");
         }
 
         Show show = showRepository.findById(booking.getShowId())
@@ -262,18 +231,53 @@ public class BookingServiceImpl implements BookingService {
         return refundService.evaluate(booking, show);
     }
 
-    private void releaseSeatsForBooking(Booking booking) {
-        List<Seat> seats = seatRepository.findByShowIdAndSeatNumberIn(
-                booking.getShowId(), booking.getSeatNumbers());
-        seats.forEach(s -> { s.setBooked(false); s.setBookedByUserId(null); });
-        seatRepository.saveAll(seats);
-
-        showRepository.findById(booking.getShowId()).ifPresent(show -> {
-            show.getBookedSeats().removeAll(booking.getSeatNumbers());
-            show.setAvailableSeats(show.getAvailableSeats() + booking.getSeatNumbers().size());
-            showRepository.save(show);
-        });
+    public static void requirePayable(Booking booking) {
+        if (!"PENDING".equals(booking.getStatus()) || booking.getHoldExpiresAt() == null
+                || !booking.getHoldExpiresAt().isAfter(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This booking has no active payment hold.");
+        }
     }
+
+    @Transactional
+    public void expireBooking(String id) {
+        bookingRepository.findById(id)
+                .filter(b -> "PENDING".equals(b.getStatus()))
+                .filter(b -> b.getHoldExpiresAt() != null && !b.getHoldExpiresAt().isAfter(LocalDateTime.now()))
+                .ifPresent(booking -> {
+                    releaseSeatsForBooking(booking);
+                    booking.setStatus(bookingContext.transition(booking.getStatus(), "EXPIRED"));
+                    booking.setPaymentState("PaymentFailed");
+                    bookingRepository.save(booking);
+                });
+    }
+
+    private void releaseSeatsForBooking(Booking booking) {
+        // Legacy seats have a user ID but no reservation ID. Release only unambiguous matches.
+        List<Booking> competitors = bookingRepository.findByShowId(booking.getShowId()).stream()
+                .filter(other -> !booking.getId().equals(other.getId()))
+                .filter(other -> "PENDING".equals(other.getStatus()) || "CONFIRMED".equals(other.getStatus()))
+                .toList();
+        List<Seat> seats = seatRepository.findByShowIdAndSeatNumberIn(
+                booking.getShowId(), booking.getSeatNumbers()).stream()
+                .filter(seat -> booking.getId().equals(seat.getBookingId())
+                        || (seat.getBookingId() == null && seat.isBooked()
+                        && booking.getUserId().equals(seat.getBookedByUserId())
+                        && competitors.stream().noneMatch(other -> other.getSeatNumbers().contains(seat.getSeatNumber()))))
+                .toList();
+        seats.forEach(Seat::release);
+        seatRepository.saveAll(seats);
+        showRepository.findById(booking.getShowId()).ifPresent(this::refreshAvailability);
+    }
+
+    private void refreshAvailability(Show show) {
+        List<Seat> seats = seatRepository.findByShowId(show.getId());
+        List<String> booked = seats.stream().filter(Seat::isBooked).map(Seat::getSeatNumber).toList();
+        show.setBookedSeats(booked);
+        show.setAvailableSeats(seats.size() - booked.size());
+        showRepository.save(show);
+    }
+
+    public record BookingCompleted(Booking booking, Ticket ticket, String email) {}
 
     @Override public Booking getBookingById(String id) {
         return bookingRepository.findById(id).orElseThrow(() -> new RuntimeException("Booking not found"));

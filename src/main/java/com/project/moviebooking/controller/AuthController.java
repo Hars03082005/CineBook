@@ -24,14 +24,22 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
-@CrossOrigin(origins = {"http://localhost:3000", "http://localhost:5173"})
 public class AuthController {
 
     private final AuthService authService;
+    private final com.project.moviebooking.service.UserProfileService profiles;
+
+    @GetMapping("/profile")
+    public ResponseEntity<ApiResponse<UserSafeResponse>> profile(java.security.Principal principal) {
+        User user = profiles.getUserByEmail(principal.getName());
+        return ResponseEntity.ok(ApiResponse.success("Your profile", new UserSafeResponse(
+                user.getId(), user.getName(), user.getEmail(), user.getPhone(), user.getRole(),
+                user.getCreatedAt().toString())));
+    }
 
     /**
      * POST /api/auth/register
-     * Creates a new USER or ADMIN account
+     * Creates a customer account
      * Body: { name, email, password, phone, role }
      */
     @PostMapping("/register")
@@ -45,7 +53,7 @@ public class AuthController {
                 user.getId(), user.getName(), user.getEmail(),
                 user.getPhone(), user.getRole(), user.getCreatedAt().toString()
         );
-        return ResponseEntity.ok(ApiResponse.success(
+        return ResponseEntity.status(201).body(ApiResponse.success(
                 "Registration successful! Welcome to CineBook.", safe));
     }
 

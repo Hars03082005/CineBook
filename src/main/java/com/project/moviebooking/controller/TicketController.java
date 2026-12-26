@@ -1,8 +1,9 @@
 package com.project.moviebooking.controller;
 
-import com.project.moviebooking.config.JwtUtil;
 import com.project.moviebooking.dto.ApiResponse;
-import com.project.moviebooking.model.Booking;
+import com.project.moviebooking.repository.TicketRepository;
+import org.springframework.security.access.AccessDeniedException;
+import java.security.Principal;
 import com.project.moviebooking.model.Ticket;
 import com.project.moviebooking.service.BookingService;
 import com.project.moviebooking.service.UserProfileService;
@@ -20,11 +21,10 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/tickets")
 @RequiredArgsConstructor
-@CrossOrigin(origins = {"http://localhost:3000", "http://localhost:5173"})
 public class TicketController {
 
     private final BookingService     bookingService;
-    private final JwtUtil            jwtUtil;
+    private final TicketRepository ticketRepository;
     private final UserProfileService userProfileService;
 
     /**
@@ -32,9 +32,9 @@ public class TicketController {
      * Get a ticket by its ID — used by Ticket page
      */
     @GetMapping("/{ticketId}")
-    public ResponseEntity<ApiResponse<Ticket>> getTicket(@PathVariable String ticketId) {
+    public ResponseEntity<ApiResponse<Ticket>> getTicket(@PathVariable String ticketId, Principal principal) {
         return ResponseEntity.ok(ApiResponse.success("Ticket found",
-                bookingService.getTicketById(ticketId)));
+                ownedTicket(bookingService.getTicketById(ticketId), principal)));
     }
 
     /**
@@ -42,9 +42,9 @@ public class TicketController {
      * Get ticket by booking ID
      */
     @GetMapping("/booking/{bookingId}")
-    public ResponseEntity<ApiResponse<Ticket>> getTicketByBooking(@PathVariable String bookingId) {
+    public ResponseEntity<ApiResponse<Ticket>> getTicketByBooking(@PathVariable String bookingId, Principal principal) {
         return ResponseEntity.ok(ApiResponse.success("Ticket found",
-                bookingService.getTicketByBookingId(bookingId)));
+                ownedTicket(bookingService.getTicketByBookingId(bookingId), principal)));
     }
 
     /**
@@ -53,8 +53,8 @@ public class TicketController {
      */
     @GetMapping("/my")
     public ResponseEntity<ApiResponse<List<Ticket>>> getMyTickets(
-            @RequestHeader("Authorization") String authHeader) {
-        String userId = extractUserId(authHeader);
+            Principal principal) {
+        String userId = userProfileService.getUserByEmail(principal.getName()).getId();
         return ResponseEntity.ok(ApiResponse.success("Your tickets",
                 bookingService.getTicketsByUser(userId)));
     }
@@ -65,15 +65,13 @@ public class TicketController {
     @GetMapping("/admin/all")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<List<Ticket>>> getAllTickets() {
-        // Reuse tickets via booking queries
-        List<Booking> allBookings = bookingService.getAllBookings();
-        return ResponseEntity.ok(ApiResponse.success(
-                "Total bookings: " + allBookings.size(), null));
+        return ResponseEntity.ok(ApiResponse.success("Tickets", ticketRepository.findAll()));
     }
 
-    private String extractUserId(String authHeader) {
-        String token = authHeader.substring(7);
-        String email = jwtUtil.extractEmail(token);
-        return userProfileService.getUserByEmail(email).getId();
+    private Ticket ownedTicket(Ticket ticket, Principal principal) {
+        if (!ticket.getUserId().equals(userProfileService.getUserByEmail(principal.getName()).getId())) {
+            throw new AccessDeniedException("Ticket access denied.");
+        }
+        return ticket;
     }
 }

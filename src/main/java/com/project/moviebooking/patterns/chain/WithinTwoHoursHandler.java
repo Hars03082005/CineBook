@@ -14,8 +14,13 @@ public class WithinTwoHoursHandler implements CancellationHandler {
         if (!context.isCancellable()) {
             return;
         }
-        long minutes = context.minutesBeforeShow();
-        if (minutes > 120) {
+        if ("PENDING".equals(context.getBooking().getStatus())) {
+            context.setRefundPercent(0.0);
+            context.setReason("Unpaid hold can be cancelled without a refund.");
+            return;
+        }
+        if (java.time.LocalDateTime.of(context.getShow().getShowDate(), context.getShow().getShowTime())
+                .isAfter(context.getNow().plusHours(2))) {
             context.setRefundPercent(50.0);
             context.setReason("Cancellation requested more than 2 hours before show. 50% refund applicable.");
         } else {

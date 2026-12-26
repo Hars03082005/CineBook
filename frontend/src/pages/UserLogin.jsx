@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import api from '../api/axios';
 import Toast from '../components/Toast';
 
@@ -7,6 +7,7 @@ import Toast from '../components/Toast';
 // OOAD: Actor: User; Use Case: Login
 const UserLogin = () => {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState(null);
@@ -22,7 +23,7 @@ const UserLogin = () => {
       localStorage.setItem('userId', userId);
       localStorage.setItem('userName', name);
       setToast({ message: `Welcome back, ${name}! 🎬`, type: 'success' });
-      setTimeout(() => navigate('/movies'), 1000);
+      setTimeout(() => navigate(state?.returnTo || '/movies', { replace: true }), 1000);
     } catch (err) {
       setToast({ message: err.response?.data?.message || 'Login failed', type: 'error' });
     } finally { setLoading(false); }
@@ -32,18 +33,18 @@ const UserLogin = () => {
     <div style={pageStyle}>
       {/* Background orbs */}
       <div style={{ position:'absolute', width:'400px', height:'400px', borderRadius:'50%',
-        background:'radial-gradient(circle, #00d4ff0a, transparent)', top:'-100px', right:'-100px' }}/>
+        background:'radial-gradient(circle, #efa75c0a, transparent)', top:'-100px', right:'-100px' }}/>
 
-      <div style={cardStyle('#00d4ff')}>
+      <div style={cardStyle('#efa75c')}>
         {/* Back button */}
-        <Link to="/" style={{ color:'#00d4ff88', textDecoration:'none', fontSize:'13px', display:'block', marginBottom:'24px' }}>
+        <Link to="/" style={{ color:'#efa75c88', textDecoration:'none', fontSize:'13px', display:'block', marginBottom:'24px' }}>
           ← Back to Home
         </Link>
 
         <div style={{ textAlign:'center', marginBottom:'32px' }}>
           <div style={{ fontSize:'48px', marginBottom:'8px' }}>🎬</div>
-          <h1 style={titleStyle('#00d4ff')}>Welcome Back</h1>
-          <p style={{ color:'#667799', fontSize:'14px' }}>Sign in to book your tickets</p>
+          <h1 style={titleStyle('#efa75c')}>Welcome Back</h1>
+          <p style={{ color:'#a99e97', fontSize:'14px' }}>Sign in to book your tickets</p>
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -52,8 +53,8 @@ const UserLogin = () => {
             <input
               type="email" required placeholder="your@email.com"
               value={form.email} onChange={e => setForm({...form, email: e.target.value})}
-              style={inputStyle('#00d4ff')}
-              onFocus={e => e.target.style.borderColor='#00d4ff'}
+              style={inputStyle('#efa75c')}
+              onFocus={e => e.target.style.borderColor='#efa75c'}
               onBlur={e => e.target.style.borderColor='#ffffff22'}
             />
           </div>
@@ -62,20 +63,20 @@ const UserLogin = () => {
             <input
               type="password" required placeholder="••••••••"
               value={form.password} onChange={e => setForm({...form, password: e.target.value})}
-              style={inputStyle('#00d4ff')}
-              onFocus={e => e.target.style.borderColor='#00d4ff'}
+              style={inputStyle('#efa75c')}
+              onFocus={e => e.target.style.borderColor='#efa75c'}
               onBlur={e => e.target.style.borderColor='#ffffff22'}
             />
           </div>
 
-          <button type="submit" disabled={loading} style={submitBtnStyle('#00d4ff', loading)}>
+          <button type="submit" disabled={loading} style={submitBtnStyle('#efa75c', loading)}>
             {loading ? <span style={spinnerStyle}/> : '🎟️  Sign In'}
           </button>
         </form>
 
-        <p style={{ textAlign:'center', marginTop:'24px', color:'#667799', fontSize:'14px' }}>
+        <p style={{ textAlign:'center', marginTop:'24px', color:'#a99e97', fontSize:'14px' }}>
           Don't have an account?&nbsp;
-          <Link to="/user-register" style={{ color:'#00d4ff', textDecoration:'none', fontWeight:'600' }}>
+          <Link to="/user-register" style={{ color:'#efa75c', textDecoration:'none', fontWeight:'600' }}>
             Register here →
           </Link>
         </p>

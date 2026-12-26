@@ -24,6 +24,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
  * =============================================================
  */
 @Component
+@lombok.extern.slf4j.Slf4j
 @RequiredArgsConstructor
 public class DataLoader {
 
@@ -34,63 +35,64 @@ public class DataLoader {
     private final UserRepository    userRepository;
     private final PasswordEncoder   passwordEncoder;
 
+    @org.springframework.beans.factory.annotation.Value("${cinebook.demo-seed}")
+    private boolean demoSeed;
+
+    @org.springframework.beans.factory.annotation.Value("${cinebook.admin-email}")
+    private String adminEmail;
+
+    @org.springframework.beans.factory.annotation.Value("${cinebook.admin-password}")
+    private String adminPassword;
+
     @PostConstruct
     public void loadData() {
-        System.out.println("\n🎬 [DATALOADER] Starting CineBook data initialization...");
-
-        seedDefaultAdmin();
-        List<Theatre> theatres = loadTheatres();
-        List<Movie>   movies   = loadMovies();
-        loadShowsAndSeats(movies, theatres);
-
-        System.out.println("✅ [DATALOADER] Database ready!");
-        System.out.println("   Theatres: " + theatreRepository.count());
-        System.out.println("   Movies:   " + movieRepository.count());
-        System.out.println("   Shows:    " + showRepository.count());
-        System.out.println("   Seats:    " + seatRepository.count() + "\n");
+        initializeAdministrator();
+        if (demoSeed) {
+            loadShowsAndSeats(loadMovies(), loadTheatres());
+        }
     }
 
-    private void seedDefaultAdmin() {
-        User admin = userRepository.findByEmail("admin@cinebook.com").orElseGet(User::new);
-        boolean alreadyExisted = admin.getId() != null;
-
+    private void initializeAdministrator() {
+        if (adminEmail.isBlank() && adminPassword.isBlank()) {
+            return;
+        }
+        if (adminEmail.isBlank() || adminPassword.length() < 12
+                || adminPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalStateException("Set an administrator email and a password of 12 characters to 72 UTF-8 bytes.");
+        }
+        if (userRepository.findByEmail(adminEmail).isPresent()) {
+            return;
+        }
+        User admin = new User();
         admin.setName("CineBook Admin");
-        admin.setEmail("admin@cinebook.com");
-        admin.setPhone("9999999999");
+        admin.setEmail(adminEmail);
         admin.setRole("ADMIN");
         admin.setActive(true);
-        admin.setPassword(passwordEncoder.encode("admin123"));
-        userRepository.save(admin);
-
-        System.out.println(alreadyExisted
-                ? "ℹ️  [DATALOADER] Default admin reset: admin@cinebook.com / admin123"
-                : "✅ [DATALOADER] Default admin created: admin@cinebook.com / admin123");
+        admin.setPassword(passwordEncoder.encode(adminPassword));
+        userRepository.insert(admin);
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    // 10 REAL BANGALORE THEATRES
-    // ─────────────────────────────────────────────────────────────────
     private List<Theatre> loadTheatres() {
         if (theatreRepository.count() > 0) {
-            System.out.println("ℹ️  [DATALOADER] Theatres already loaded — skipping.");
+            log.info("ℹ️  [DATALOADER] Theatres already loaded — skipping.");
             return theatreRepository.findAll();
         }
 
         List<Theatre> theatres = List.of(
-            buildTheatre("PVR Orion Mall",          "Rajajinagar, Bengaluru"),
-            buildTheatre("INOX Garuda Mall",         "Magrath Road, Bengaluru"),
-            buildTheatre("Cinepolis Forum Mall",      "Koramangala, Bengaluru"),
-            buildTheatre("PVR VR Bengaluru",          "Whitefield, Bengaluru"),
-            buildTheatre("INOX Mantri Square",        "Malleswaram, Bengaluru"),
-            buildTheatre("Cinepolis Nexus",           "Churchstreet, Bengaluru"),
-            buildTheatre("PVR Gold Gopalan",          "Old Madras Road, Bengaluru"),
+            buildTheatre("Orion Cinema",          "Rajajinagar, Bengaluru"),
+            buildTheatre("Garuda Picture House",         "Magrath Road, Bengaluru"),
+            buildTheatre("Forum Cinema",      "Koramangala, Bengaluru"),
+            buildTheatre("Cinema VR Bengaluru",          "Whitefield, Bengaluru"),
+            buildTheatre("Picture House Mantri Square",        "Malleswaram, Bengaluru"),
+            buildTheatre("Screenhouse Nexus",           "Churchstreet, Bengaluru"),
+            buildTheatre("Cinema Gold Gopalan",          "Old Madras Road, Bengaluru"),
             buildTheatre("Urvashi Theatre",           "Lalbagh Road, Bengaluru"),
             buildTheatre("Innovative Multiplex",      "Marathahalli, Bengaluru"),
             buildTheatre("Swagath Cinema",            "JP Nagar, Bengaluru")
         );
 
         List<Theatre> saved = theatreRepository.saveAll(theatres);
-        System.out.println("✅ [DATALOADER] Inserted " + saved.size() + " theatres.");
+        log.info("✅ [DATALOADER] Inserted " + saved.size() + " theatres.");
         return saved;
     }
 
@@ -111,21 +113,21 @@ public class DataLoader {
     // ─────────────────────────────────────────────────────────────────
     private List<Movie> loadMovies() {
         if (movieRepository.count() > 0) {
-            System.out.println("ℹ️  [DATALOADER] Movies already loaded — skipping.");
+            log.info("ℹ️  [DATALOADER] Movies already loaded — skipping.");
             return movieRepository.findAll();
         }
 
         List<Movie> movies = List.of(
-            buildMovie("KGF Chapter 3",     "Action",        "Kannada", 165, 9.0, "UA"),
-            buildMovie("Pushpa 2 The Rule", "Action",        "Telugu",  190, 8.5, "A"),
-            buildMovie("Stree 3",           "Horror-Comedy", "Hindi",   140, 8.8, "UA"),
-            buildMovie("RRR 2",             "Action-Drama",  "Telugu",  185, 9.2, "UA"),
-            buildMovie("Kalki 2899 AD",     "Sci-Fi",        "Telugu",  181, 8.2, "UA"),
-            buildMovie("Salaar 2",          "Action",        "Kannada", 170, 8.3, "UA")
+            buildMovie("The Last Meridian",     "Action",        "Kannada", 165, 9.0, "UA"),
+            buildMovie("Red Harbor", "Action",        "Telugu",  190, 8.5, "A"),
+            buildMovie("The Midnight House",           "Horror-Comedy", "Hindi",   140, 8.8, "UA"),
+            buildMovie("Paper Tigers",             "Action-Drama",  "Telugu",  185, 9.2, "UA"),
+            buildMovie("Orbit of Ash",     "Sci-Fi",        "Telugu",  181, 8.2, "UA"),
+            buildMovie("Northbound",          "Action",        "Kannada", 170, 8.3, "UA")
         );
 
         List<Movie> saved = movieRepository.saveAll(movies);
-        System.out.println("✅ [DATALOADER] Inserted " + saved.size() + " movies.");
+        log.info("✅ [DATALOADER] Inserted " + saved.size() + " movies.");
         return saved;
     }
 
@@ -138,7 +140,10 @@ public class DataLoader {
         m.setDurationMinutes(duration);
         m.setRating(rating);
         m.setCertificate(certificate);
-        m.setPosterUrl("");   // CSS gradient used in frontend
+        if ("The Last Meridian".equals(title)) {
+            m.setPosterUrl("/meridian.png");
+            m.setDescription("An astronomer crosses an abandoned desert observatory to uncover why the stars have fallen silent.");
+        }
         m.setActive(true);
         return m;
     }
@@ -149,7 +154,7 @@ public class DataLoader {
     // ─────────────────────────────────────────────────────────────────
     private void loadShowsAndSeats(List<Movie> movies, List<Theatre> theatres) {
         if (showRepository.count() > 0) {
-            System.out.println("ℹ️  [DATALOADER] Shows already loaded — skipping.");
+            log.info("ℹ️  [DATALOADER] Shows already loaded — skipping.");
             return;
         }
 
@@ -193,7 +198,7 @@ public class DataLoader {
 
         // Save all shows first to get IDs
         List<Show> savedShows = showRepository.saveAll(showsBatch);
-        System.out.println("✅ [DATALOADER] Inserted " + savedShows.size() + " shows.");
+        log.info("✅ [DATALOADER] Inserted " + savedShows.size() + " shows.");
 
         // Need a map from showId → theatreId for seat generation
         // savedShows already have IDs, and we know their theatreId from the show object
@@ -238,6 +243,6 @@ public class DataLoader {
             List<Seat> chunk = seatsBatch.subList(i, Math.min(i + chunkSize, seatsBatch.size()));
             seatRepository.saveAll(chunk);
         }
-        System.out.println("✅ [DATALOADER] Inserted " + seatsBatch.size() + " seats.");
+        log.info("✅ [DATALOADER] Inserted " + seatsBatch.size() + " seats.");
     }
 }

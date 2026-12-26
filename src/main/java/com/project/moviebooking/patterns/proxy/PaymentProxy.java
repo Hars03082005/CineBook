@@ -19,8 +19,6 @@ public class PaymentProxy implements PaymentGateway {
     @Override
     public String processPayment(String userId, double amount, String method) {
         validate(userId, amount);
-        String maskedUser = userId == null || userId.length() < 4 ? "***" : userId.substring(0, 4) + "***";
-        System.out.println("[PROXY] Processing payment for user=" + maskedUser + " amount=" + amount + " method=" + method);
 
         RuntimeException last = null;
         for (int attempt = 1; attempt <= 3; attempt++) {

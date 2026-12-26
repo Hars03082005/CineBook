@@ -38,23 +38,23 @@ const UserRegister = () => {
     } finally { setLoading(false); }
   };
 
-  const focusIn = e => e.target.style.borderColor='#00d4ff';
+  const focusIn = e => e.target.style.borderColor='#efa75c';
   const focusOut = e => e.target.style.borderColor='#ffffff22';
 
   return (
     <div style={{ ...pageStyle }}>
       <div style={{ position:'absolute', width:'500px', height:'500px', borderRadius:'50%',
-        background:'radial-gradient(circle, #00d4ff08, transparent)', bottom:'-150px', left:'-150px' }}/>
+        background:'radial-gradient(circle, #efa75c08, transparent)', bottom:'-150px', left:'-150px' }}/>
 
-      <div style={{ ...cardStyle('#00d4ff'), maxWidth:'460px' }}>
-        <Link to="/" style={{ color:'#00d4ff88', textDecoration:'none', fontSize:'13px', display:'block', marginBottom:'24px' }}>
+      <div style={{ ...cardStyle('#efa75c'), maxWidth:'460px' }}>
+        <Link to="/" style={{ color:'#efa75c88', textDecoration:'none', fontSize:'13px', display:'block', marginBottom:'24px' }}>
           ← Back to Home
         </Link>
 
         <div style={{ textAlign:'center', marginBottom:'32px' }}>
           <div style={{ fontSize:'48px', marginBottom:'8px' }}>🎭</div>
-          <h1 style={titleStyle('#00d4ff')}>Create Account</h1>
-          <p style={{ color:'#667799', fontSize:'14px' }}>Join CineBook and start booking</p>
+          <h1 style={titleStyle('#efa75c')}>Create Account</h1>
+          <p style={{ color:'#a99e97', fontSize:'14px' }}>Join CineBook and start booking</p>
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -68,21 +68,21 @@ const UserRegister = () => {
               <label style={labelStyle}>{label}</label>
               <input type={type} required={required} placeholder={placeholder}
                 value={form[field]} onChange={set(field)}
-                style={inputStyle('#00d4ff')}
+                style={inputStyle('#efa75c')}
                 onFocus={focusIn} onBlur={focusOut}
               />
             </div>
           ))}
 
           <div style={{ marginBottom:'28px' }}/>
-          <button type="submit" disabled={loading} style={submitBtnStyle('#00d4ff', loading)}>
+          <button type="submit" disabled={loading} style={submitBtnStyle('#efa75c', loading)}>
             {loading ? <span style={spinnerStyle}/> : '🚀  Create Account'}
           </button>
         </form>
 
-        <p style={{ textAlign:'center', marginTop:'24px', color:'#667799', fontSize:'14px' }}>
+        <p style={{ textAlign:'center', marginTop:'24px', color:'#a99e97', fontSize:'14px' }}>
           Already have an account?&nbsp;
-          <Link to="/user-login" style={{ color:'#00d4ff', textDecoration:'none', fontWeight:'600' }}>Sign in →</Link>
+          <Link to="/user-login" style={{ color:'#efa75c', textDecoration:'none', fontWeight:'600' }}>Sign in →</Link>
         </p>
       </div>
 

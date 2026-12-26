@@ -19,6 +19,8 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "bookings")
+@org.springframework.data.mongodb.core.index.CompoundIndex(name = "hold_expiry",
+        def = "{'status': 1, 'holdExpiresAt': 1}")
 public class Booking {
 
     @Id

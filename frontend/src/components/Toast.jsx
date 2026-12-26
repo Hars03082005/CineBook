@@ -7,7 +7,7 @@ const Toast = ({ message, type = 'success', onClose }) => {
   }, [onClose]);
 
   const colors = {
-    success: { bg: '#00d4ff22', border: '#00d4ff', text: '#00d4ff' },
+    success: { bg: '#efa75c22', border: '#efa75c', text: '#efa75c' },
     error:   { bg: '#ff003322', border: '#ff0033', text: '#ff4466' },
     info:    { bg: '#8b00ff22', border: '#8b00ff', text: '#cc66ff' },
   };

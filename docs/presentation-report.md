@@ -188,7 +188,7 @@ Likely change points are isolated behind stable interfaces.
 
 ### 8. Design Patterns Implemented
 #### 1. Singleton
-- `MongoDBSingleton` is implemented as a singleton helper for database connection logic.
+Spring Boot configures the shared MongoDB client and repositories.
 - Spring itself also manages beans as singletons by default.
 
 #### 2. Factory Method
