@@ -62,7 +62,7 @@ export default function ShowSelection() {
   };
 
   return (
-    <div style={{ minHeight:'100vh', background:'#07070e', fontFamily:"'Segoe UI',sans-serif" }}>
+    <div style={{ minHeight:'100vh', background:'#111010', fontFamily:"'Segoe UI',sans-serif" }}>
       <Navbar theme="user"/>
 
       {/* Movie header */}
@@ -73,7 +73,7 @@ export default function ShowSelection() {
         }}>
           <div style={{ maxWidth:'1100px', margin:'0 auto' }}>
             <button onClick={() => navigate('/movies')} style={{
-              background:'none', border:'none', color:'#667799', cursor:'pointer',
+              background:'none', border:'none', color:'#a99e97', cursor:'pointer',
               fontSize:'14px', marginBottom:'12px',
             }}>← Back to Movies</button>
             <div style={{ display:'flex', alignItems:'center', gap:'20px' }}>
@@ -82,12 +82,12 @@ export default function ShowSelection() {
                 background:'linear-gradient(135deg,#1a1a2e,#0f3460)',
                 display:'flex', alignItems:'center', justifyContent:'center',
                 fontSize:'28px', fontWeight:'900', color:'rgba(255,255,255,0.3)',
-              }}>{movie.title?.[0]}</div>
+              }}>{movie.posterUrl ? <img src={movie.posterUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : movie.title?.[0]}</div>
               <div>
                 <h1 style={{ color:'#fff', margin:'0 0 4px', fontSize:'22px', fontWeight:'900' }}>
                   {movie.title}
                 </h1>
-                <div style={{ color:'#667799', fontSize:'13px', display:'flex', gap:'16px' }}>
+                <div style={{ color:'#a99e97', fontSize:'13px', display:'flex', gap:'16px' }}>
                   <span>🎭 {movie.genre}</span>
                   <span>🌐 {movie.language}</span>
                   <span>⏱ {movie.durationMinutes} min</span>
@@ -112,11 +112,11 @@ export default function ShowSelection() {
               padding:'10px 24px', borderRadius:'12px', border:'none',
               cursor:'pointer', minWidth:'100px', transition:'all 0.2s',
               background: selectedDate === i
-                ? 'linear-gradient(135deg,#00d4ff,#0066ff)'
+                ? 'linear-gradient(135deg,#efa75c,#a74430)'
                 : 'rgba(255,255,255,0.05)',
               color: selectedDate === i ? '#fff' : '#888',
               fontWeight: selectedDate === i ? '800' : '500',
-              boxShadow: selectedDate === i ? '0 4px 15px #00d4ff33' : 'none',
+              boxShadow: selectedDate === i ? '0 4px 15px #efa75c33' : 'none',
             }}>
               <div style={{ fontSize:'13px' }}>{d.label}</div>
               <div style={{ fontSize:'11px', opacity:0.8 }}>{d.nice}</div>
@@ -125,11 +125,11 @@ export default function ShowSelection() {
         </div>
 
         {loading ? (
-          <div style={{ textAlign:'center', padding:'80px', color:'#667799' }}>
+          <div style={{ textAlign:'center', padding:'80px', color:'#a99e97' }}>
             <div style={spinner}/><p style={{ marginTop:'16px' }}>Loading shows...</p>
           </div>
         ) : showsForDate.length === 0 ? (
-          <div style={{ textAlign:'center', padding:'60px', color:'#667799' }}>
+          <div style={{ textAlign:'center', padding:'60px', color:'#a99e97' }}>
             <div style={{ fontSize:'48px' }}>🚫</div>
             <p>No shows available for this date.</p>
           </div>
@@ -147,7 +147,7 @@ export default function ShowSelection() {
                     <h3 style={{ color:'#fff', margin:'0 0 4px', fontSize:'16px', fontWeight:'800' }}>
                       🎪 {theatre.name}
                     </h3>
-                    <p style={{ color:'#667799', margin:0, fontSize:'12px' }}>
+                    <p style={{ color:'#a99e97', margin:0, fontSize:'12px' }}>
                       📍 {theatre.address} · {theatre.totalSeats} seats
                     </p>
                   </div>
@@ -203,6 +203,6 @@ function formatTime(t) {
 
 const spinner = {
   width:'36px', height:'36px', margin:'0 auto',
-  border:'3px solid #ffffff11', borderTop:'3px solid #00d4ff',
+  border:'3px solid #ffffff11', borderTop:'3px solid #efa75c',
   borderRadius:'50%', animation:'spin 0.8s linear infinite',
 };

@@ -14,6 +14,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "seats")
+@org.springframework.data.mongodb.core.index.CompoundIndex(name = "show_seat_unique",
+        def = "{'showId': 1, 'seatNumber': 1}", unique = true)
 public class Seat {
 
     @Id
@@ -33,7 +35,11 @@ public class Seat {
 
     private boolean booked = false;
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String bookedByUserId;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String bookingId;
 
     /** GRASP Information Expert: Seat knows its own availability. */
     public boolean isAvailable() {
@@ -50,5 +56,6 @@ public class Seat {
     public void release() {
         this.booked = false;
         this.bookedByUserId = null;
+        this.bookingId = null;
     }
 }

@@ -18,6 +18,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class SummaryReportGenerator implements ReportGenerator {
     private final BookingRepository bookingRepository;
+    private final com.project.moviebooking.repository.PaymentRepository payments;
+    private final com.project.moviebooking.repository.SeatRepository seats;
 
     @Override
     public String type() {
@@ -34,7 +36,23 @@ public class SummaryReportGenerator implements ReportGenerator {
         metrics.put("totalBookings", bookings.size());
         metrics.put("confirmedBookings", confirmed);
         metrics.put("cancelledBookings", cancelled);
-        metrics.put("generatedAt", LocalDateTime.now());
+        var ledger = payments.findAll();
+        double gross = ledger.stream().filter(entry -> "SUCCESS".equals(entry.getStatus())
+                        || "REFUNDED".equals(entry.getStatus()))
+                .mapToDouble(com.project.moviebooking.model.Payment::getTotalAmount).sum();
+        double refunded = ledger.stream().filter(entry -> "REFUNDED".equals(entry.getStatus()))
+                .mapToDouble(com.project.moviebooking.model.Payment::getRefundAmount).sum();
+        long totalSeats = seats.count();
+        metrics.put("reservedSeats", seats.countByBooked(true));
+        metrics.put("totalSeats", totalSeats);
+        metrics.put("simulatedGross", gross);
+        metrics.put("simulatedRefunds", refunded);
+        metrics.put("simulatedNet", gross - refunded);
+        var trend = bookings.stream().filter(booking -> booking.getBookingTime() != null)
+                .collect(java.util.stream.Collectors.groupingBy(
+                        booking -> booking.getBookingTime().toLocalDate().toString(),
+                        java.util.TreeMap::new, java.util.stream.Collectors.counting()));
+        metrics.put("bookingsByDate", trend);
 
         return new Report("Booking and Revenue Summary", LocalDateTime.now(), metrics);
     }

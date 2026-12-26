@@ -23,7 +23,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/payments")
 @RequiredArgsConstructor
-@CrossOrigin(origins = {"http://localhost:3000", "http://localhost:5173"})
 public class PaymentController {
 
     private final PaymentService     paymentService;  // kept for direct query endpoints
@@ -45,12 +44,10 @@ public class PaymentController {
         Payment payment = bookingFacade.processPayment(request, userId);
 
         if ("SUCCESS".equals(payment.getStatus())) {
-            Ticket ticket = null;
-            try { ticket = bookingFacade.downloadTicket(payment.getBookingId()); }
-            catch (Exception ignored) {}
+            Ticket ticket = bookingFacade.downloadTicket(payment.getBookingId());
 
             return ResponseEntity.ok(ApiResponse.success(
-                    "Payment successful! Ticket issued.",
+                    "Simulated payment successful. Ticket issued.",
                     new PaymentWithTicket(payment, ticket)));
         } else {
             return ResponseEntity.badRequest()
@@ -63,9 +60,13 @@ public class PaymentController {
      */
     @GetMapping("/booking/{bookingId}")
     public ResponseEntity<ApiResponse<Payment>> getByBooking(
-            @PathVariable String bookingId) {
+            @PathVariable String bookingId, @RequestHeader("Authorization") String authHeader) {
+        Payment payment = paymentService.getPaymentByBookingId(bookingId);
+        if (!payment.getUserId().equals(extractUserId(authHeader))) {
+            throw new org.springframework.security.access.AccessDeniedException("Payment access denied.");
+        }
         return ResponseEntity.ok(ApiResponse.success("Payment details",
-                paymentService.getPaymentByBookingId(bookingId)));
+                payment));
     }
 
     /**

@@ -4,9 +4,9 @@ import api from '../api/axios';
 import Navbar from '../components/Navbar';
 
 const SEAT_COLORS = {
-  VIP:     { avail:'#b8860b', selected:'#ffd700', booked:'#2a2a1a', text:'#ffd700' },
-  PREMIUM: { avail:'#4a1a6b', selected:'#aa44ff', booked:'#1a1a2a', text:'#aa44ff' },
-  REGULAR: { avail:'#0a3a4a', selected:'#00d4ff', booked:'#1a2a2a', text:'#00d4ff' },
+  VIP:     { avail:'#7e4d32', selected:'#efa75c', booked:'#302b29', text:'#efa75c' },
+  PREMIUM: { avail:'#6a3945', selected:'#efa75c', booked:'#302b29', text:'#e7adba' },
+  REGULAR: { avail:'#3c4548', selected:'#efa75c', booked:'#302b29', text:'#c4d2d5' },
 };
 
 export default function SeatSelection() {
@@ -41,7 +41,9 @@ export default function SeatSelection() {
     });
   };
 
-  const totalPrice = selected.reduce((sum, s) => sum + s.price, 0);
+  const seatSubtotal = selected.reduce((sum, seat) => sum + seat.price, 0);
+  const fee = selected.length * (data?.convenienceFeePerSeat ?? 0);
+  const totalPrice = seatSubtotal + fee;
 
   const handleProceed = async () => {
     if (selected.length === 0) { setError('Please select at least one seat.'); return; }
@@ -60,8 +62,8 @@ export default function SeatSelection() {
   };
 
   if (loading) return (
-    <div style={{ minHeight:'100vh', background:'#07070e', display:'flex', alignItems:'center', justifyContent:'center' }}>
-      <div><div style={spinner}/><p style={{ color:'#667799', textAlign:'center', marginTop:'16px' }}>Loading seats...</p></div>
+    <div style={{ minHeight:'100vh', background:'#111010', display:'flex', alignItems:'center', justifyContent:'center' }}>
+      <div><div style={spinner}/><p style={{ color:'#a99e97', textAlign:'center', marginTop:'16px' }}>Loading seats...</p></div>
     </div>
   );
 
@@ -74,7 +76,7 @@ export default function SeatSelection() {
     : false;
 
   // Group by row
-  const rows = ['A','B','C','D','E','F','G','H','I','J'];
+  const rows = [...new Set(seats.map(seat => seat.row))].sort();
   const seatsByRow = {};
   rows.forEach(r => {
     seatsByRow[r] = seats.filter(s => s.row === r)
@@ -85,26 +87,26 @@ export default function SeatSelection() {
                          });
   });
 
-  const rowType = (r) => ['A','B'].includes(r) ? 'VIP' : ['C','D','E'].includes(r) ? 'PREMIUM' : 'REGULAR';
+
 
   return (
-    <div style={{ minHeight:'100vh', background:'#07070e', fontFamily:"'Segoe UI',sans-serif" }}>
+    <div style={{ minHeight:'100vh', background:'#111010', fontFamily:"'Segoe UI',sans-serif" }}>
       <Navbar theme="user"/>
 
       {/* Show header */}
       <div style={{ background:'#0d0d1a', padding:'16px 24px', borderBottom:'1px solid #ffffff11' }}>
         <div style={{ maxWidth:'1200px', margin:'0 auto' }}>
-          <button onClick={() => navigate(-1)} style={{ background:'none', border:'none', color:'#667799', cursor:'pointer', fontSize:'13px', marginBottom:'6px' }}>← Back</button>
+          <button onClick={() => navigate(-1)} style={{ background:'none', border:'none', color:'#a99e97', cursor:'pointer', fontSize:'13px', marginBottom:'6px' }}>← Back</button>
           <h2 style={{ color:'#fff', margin:'0 0 4px', fontSize:'18px', fontWeight:'900' }}>
             🎬 {movie?.title}
           </h2>
-          <p style={{ color:'#667799', margin:0, fontSize:'13px' }}>
+          <p style={{ color:'#a99e97', margin:0, fontSize:'13px' }}>
             🎪 {theatre?.name} · 📅 {show?.showDate} · ⏰ {show?.showTime?.slice(0,5)} · 💰 From ₹{show?.price}
           </p>
         </div>
       </div>
 
-      <div style={{ display:'flex', gap:'0', maxWidth:'1200px', margin:'0 auto' }}>
+      <div className="seat-layout">
 
         {/* SEAT GRID */}
         <div style={{ flex:1, padding:'24px', overflowX:'auto' }}>
@@ -124,14 +126,15 @@ export default function SeatSelection() {
           {/* Legend */}
           <div style={{ display:'flex', justifyContent:'center', gap:'20px', marginBottom:'20px', flexWrap:'wrap' }}>
             {[
-              { type:'VIP',     label:'VIP (Rows A-B)',         color:'#ffd700' },
-              { type:'PREMIUM', label:'Premium (Rows C-E)',      color:'#aa44ff' },
-              { type:'REGULAR', label:'Regular (Rows F-J)',      color:'#00d4ff' },
+              { type:'VIP', label:'VIP', color:SEAT_COLORS.VIP.avail },
+              { type:'PREMIUM', label:'Premium', color:SEAT_COLORS.PREMIUM.avail },
+              { type:'REGULAR', label:'Regular', color:SEAT_COLORS.REGULAR.avail },
+              { type:'SELECTED', label:'Selected', color:'#efa75c' },
               { type:'BOOKED',  label:'Booked',                  color:'#333'    },
             ].map(l => (
               <div key={l.type} style={{ display:'flex', alignItems:'center', gap:'6px' }}>
                 <div style={{ width:'20px', height:'20px', borderRadius:'4px', background:l.color }}/>
-                <span style={{ color:'#667799', fontSize:'12px' }}>{l.label}</span>
+                <span style={{ color:'#a99e97', fontSize:'12px' }}>{l.label}</span>
               </div>
             ))}
           </div>
@@ -155,25 +158,23 @@ export default function SeatSelection() {
 
           <div style={{ display:'flex', flexDirection:'column', gap:'6px' }}>
             {rows.map(row => {
-              const type   = rowType(row);
-              const colors = SEAT_COLORS[type];
               const rowSeats = seatsByRow[row] || [];
 
               return (
                 <div key={row} style={{ display:'flex', alignItems:'center', gap:'6px' }}>
                   {/* Row label */}
                   <div style={{
-                    width:'24px', textAlign:'center', color: colors.text,
+                    width:'24px', textAlign:'center', color: "#e7d6ca",
                     fontSize:'13px', fontWeight:'800', flexShrink:0,
                   }}>{row}</div>
 
                   {/* Aisle gap in middle */}
                   <div style={{ display:'flex', gap:'4px', flexWrap:'nowrap' }}>
-                    {rowSeats.slice(0,7).map(seat => renderSeat(seat, colors, selected, toggleSeat))}
+                    {rowSeats.slice(0,7).map(seat => renderSeat(seat, selected, toggleSeat))}
                   </div>
                   <div style={{ width:'12px' }}/>
                   <div style={{ display:'flex', gap:'4px', flexWrap:'nowrap' }}>
-                    {rowSeats.slice(7,15).map(seat => renderSeat(seat, colors, selected, toggleSeat))}
+                    {rowSeats.slice(7).map(seat => renderSeat(seat, selected, toggleSeat))}
                   </div>
                 </div>
               );
@@ -187,7 +188,7 @@ export default function SeatSelection() {
               { label:'PREMIUM', price: show ? show.price * 1.5 : '—'  },
               { label:'REGULAR', price: show ? show.price    : '—'     },
             ].map(p => (
-              <span key={p.label} style={{ color:'#667799', fontSize:'12px' }}>
+              <span key={p.label} style={{ color:'#a99e97', fontSize:'12px' }}>
                 {p.label}: ₹{p.price}
               </span>
             ))}
@@ -195,10 +196,7 @@ export default function SeatSelection() {
         </div>
 
         {/* RIGHT PANEL */}
-        <div style={{
-          width:'280px', flexShrink:0, background:'rgba(255,255,255,0.02)',
-          borderLeft:'1px solid #ffffff0a', padding:'24px', minHeight:'500px',
-        }}>
+        <div className="seat-summary">
           <h3 style={{ color:'#fff', margin:'0 0 16px', fontSize:'15px', fontWeight:'800' }}>
             🎫 Selected Seats ({selected.length}/8)
           </h3>
@@ -219,19 +217,22 @@ export default function SeatSelection() {
                         {s.seatType}
                       </div>
                     </div>
-                    <div style={{ color:'#00d4ff', fontWeight:'800' }}>₹{s.price}</div>
+                    <div style={{ color:'#efa75c', fontWeight:'800' }}>₹{s.price}</div>
                   </div>
                 ))}
               </div>
 
               <div style={{ borderTop:'1px solid #ffffff11', paddingTop:'12px', marginBottom:'16px' }}>
-                <div style={{ display:'flex', justifyContent:'space-between', color:'#667799', fontSize:'13px', marginBottom:'4px' }}>
-                  <span>Subtotal ({selected.length} seats)</span>
-                  <span>₹{totalPrice}</span>
+                <div style={{ display:'flex', justifyContent:'space-between', color:'#a99e97', fontSize:'13px', marginBottom:'4px' }}>
+                  <span>Seats ({selected.length})</span>
+                  <span>₹{seatSubtotal}</span>
+                </div>
+                <div style={{ display:'flex', justifyContent:'space-between', color:'#a99e97', fontSize:'13px' }}>
+                  <span>Convenience fee</span><span>₹{fee}</span>
                 </div>
                 <div style={{ display:'flex', justifyContent:'space-between', color:'#fff', fontSize:'16px', fontWeight:'900' }}>
                   <span>Total</span>
-                  <span style={{ color:'#00d4ff' }}>₹{totalPrice}</span>
+                  <span style={{ color:'#efa75c' }}>₹{totalPrice}</span>
                 </div>
               </div>
 
@@ -240,12 +241,12 @@ export default function SeatSelection() {
                 disabled={booking || showStarted}
                 style={{
                   width:'100%', padding:'14px', borderRadius:'12px', border:'none',
-                  background: (booking || showStarted) ? '#1a3a3a' : 'linear-gradient(135deg,#00d4ff,#0066ff)',
+                  background: (booking || showStarted) ? '#1a3a3a' : 'linear-gradient(135deg,#efa75c,#a74430)',
                   color:'#fff', fontWeight:'900', fontSize:'15px', cursor: booking ? 'not-allowed' : 'pointer',
-                  boxShadow: booking ? 'none' : '0 4px 20px #00d4ff44',
+                  boxShadow: booking ? 'none' : '0 4px 20px #efa75c44',
                   transition:'all 0.2s',
                 }}>
-                {showStarted ? 'Show Started' : booking ? '⏳ Booking...' : `💳 Pay ₹${totalPrice}`}
+                {showStarted ? 'Show started' : booking ? 'Reserving seats...' : 'Reserve seats'}
               </button>
 
               <button
@@ -253,7 +254,7 @@ export default function SeatSelection() {
                 style={{
                   width:'100%', padding:'10px', marginTop:'8px', borderRadius:'10px',
                   background:'transparent', border:'1px solid #ffffff22',
-                  color:'#667799', fontSize:'13px', cursor:'pointer',
+                  color:'#a99e97', fontSize:'13px', cursor:'pointer',
                 }}>
                 Clear Selection
               </button>
@@ -261,10 +262,10 @@ export default function SeatSelection() {
           )}
 
           <div style={{ marginTop:'20px', padding:'12px', background:'rgba(255,255,255,0.02)', borderRadius:'10px' }}>
-            <div style={{ color:'#667799', fontSize:'12px', lineHeight:'1.6' }}>
+            <div style={{ color:'#a99e97', fontSize:'12px', lineHeight:'1.6' }}>
               <div>Available: <span style={{ color:'#00ff88' }}>{data?.availableCount || 0}</span></div>
               <div>Booked: <span style={{ color:'#ff4466' }}>{data?.bookedCount || 0}</span></div>
-              <div>Total: <span style={{ color:'#fff' }}>150</span></div>
+              <div>Total: <span style={{ color:'#fff' }}>{data?.totalSeats ?? 0}</span></div>
             </div>
           </div>
         </div>
@@ -274,13 +275,15 @@ export default function SeatSelection() {
   );
 }
 
-function renderSeat(seat, colors, selected, toggleSeat) {
-  const isSelected = selected.find(s => s.id === seat.id);
+function renderSeat(seat, selected, toggleSeat) {
+  const colors = SEAT_COLORS[seat.seatType] ?? SEAT_COLORS.REGULAR;
+  const isSelected = selected.some(s => s.id === seat.id);
   const bg = seat.booked ? colors.booked
            : isSelected  ? colors.selected
            :               colors.avail;
   return (
-    <div key={seat.id}
+    <button type="button" key={seat.id} aria-pressed={isSelected} disabled={seat.booked}
+      aria-label={seat.seatNumber}
       title={`${seat.seatNumber} (${seat.seatType}) ₹${seat.price}${seat.booked?' - BOOKED':''}`}
       onClick={() => toggleSeat(seat)}
       style={{
@@ -289,17 +292,17 @@ function renderSeat(seat, colors, selected, toggleSeat) {
         border: isSelected ? `2px solid ${colors.selected}` : '1px solid rgba(255,255,255,0.08)',
         cursor: seat.booked ? 'not-allowed' : 'pointer',
         display:'flex', alignItems:'center', justifyContent:'center',
-        fontSize:'9px', color:'rgba(255,255,255,0.5)',
+        fontSize:'9px', color:isSelected ? '#151210' : '#fff',
         transition:'transform 0.1s',
         transform: isSelected ? 'scale(1.15)' : 'scale(1)',
       }}>
-      {isSelected ? '✓' : ''}
-    </div>
+      {seat.seatNumber}
+    </button>
   );
 }
 
 const spinner = {
   width:'36px', height:'36px', margin:'0 auto',
-  border:'3px solid #ffffff11', borderTop:'3px solid #00d4ff',
+  border:'3px solid #ffffff11', borderTop:'3px solid #efa75c',
   borderRadius:'50%', animation:'spin 0.8s linear infinite',
 };

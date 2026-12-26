@@ -50,7 +50,7 @@ const BookingHistory = () => {
     try {
       setCancelling(cancelDialog.bookingId);
       await api.post(`/api/bookings/${cancelDialog.bookingId}/cancel`);
-      setToast({ message: 'Booking cancelled. Refund initiated.', type: 'success' });
+      setToast({ message: 'Booking cancelled. Simulated refund recorded if eligible.', type: 'success' });
       setCancelDialog({ open: false, bookingId: null, preview: null });
       fetchBookings();
     } catch (err) {
@@ -81,26 +81,26 @@ const BookingHistory = () => {
     s === 'CONFIRMED' ? '✅' : s === 'CANCELLED' ? '❌' : '⏳';
 
   return (
-    <div style={{ minHeight: '100vh', background: '#07070e', fontFamily: "'Segoe UI',sans-serif" }}>
+    <div style={{ minHeight: '100vh', background: '#111010', fontFamily: "'Segoe UI',sans-serif" }}>
       <Navbar theme="user" />
 
       <div style={{ maxWidth: '900px', margin: '0 auto', padding: '32px 24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '28px' }}>
           <div>
             <h1 style={{ color: '#fff', fontSize: '26px', fontWeight: '900', margin: 0 }}>📋 My Bookings</h1>
-            <p style={{ color: '#667799', fontSize: '14px', margin: '4px 0 0' }}>
+            <p style={{ color: '#a99e97', fontSize: '14px', margin: '4px 0 0' }}>
               Your complete booking history
             </p>
           </div>
           <button onClick={fetchBookings} style={{
-            background: 'rgba(0,212,255,0.08)', border: '1px solid #00d4ff44',
-            color: '#00d4ff', padding: '8px 18px', borderRadius: '10px',
+            background: 'rgba(0,212,255,0.08)', border: '1px solid #efa75c44',
+            color: '#efa75c', padding: '8px 18px', borderRadius: '10px',
             cursor: 'pointer', fontSize: '13px', fontWeight: '600',
           }}>🔄 Refresh</button>
         </div>
 
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '80px 0', color: '#667799' }}>
+          <div style={{ textAlign: 'center', padding: '80px 0', color: '#a99e97' }}>
             <div style={spinnerStyle} />
             <p style={{ marginTop: '16px' }}>Loading your bookings...</p>
           </div>
@@ -112,11 +112,11 @@ const BookingHistory = () => {
           }}>
             <div style={{ fontSize: '64px', marginBottom: '16px' }}>🎭</div>
             <h3 style={{ color: '#fff', marginBottom: '8px' }}>No bookings yet</h3>
-            <p style={{ color: '#667799', marginBottom: '24px' }}>Book your first movie ticket!</p>
+            <p style={{ color: '#a99e97', marginBottom: '24px' }}>Book your first movie ticket!</p>
             <Link to="/movies" style={{
-              padding: '12px 28px', background: 'linear-gradient(135deg, #00d4ff, #0066ff)',
+              padding: '12px 28px', background: 'linear-gradient(135deg, #efa75c, #a74430)',
               borderRadius: '12px', color: '#fff', textDecoration: 'none',
-              fontWeight: '700', boxShadow: '0 0 20px #00d4ff44',
+              fontWeight: '700', boxShadow: '0 0 20px #efa75c44',
             }}>Browse Movies →</Link>
           </div>
         ) : (
@@ -124,7 +124,7 @@ const BookingHistory = () => {
             {bookings.map(booking => (
               <div key={booking.id} style={{
                 background: 'rgba(255,255,255,0.03)',
-                border: `1px solid ${booking.status === 'CONFIRMED' ? '#00d4ff22' : booking.status === 'CANCELLED' ? '#ff446622' : '#ffaa0022'}`,
+                border: `1px solid ${booking.status === 'CONFIRMED' ? '#efa75c22' : booking.status === 'CANCELLED' ? '#ff446622' : '#ffaa0022'}`,
                 borderRadius: '16px', padding: '20px 24px', position: 'relative',
                 transition: 'transform 0.2s',
               }}>
@@ -142,27 +142,27 @@ const BookingHistory = () => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '16px' }}>
                   <div>
-                    <div style={{ color: '#667799', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>🎫 Booking ID</div>
+                    <div style={{ color: '#a99e97', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>🎫 Booking ID</div>
                     <div style={{ color: '#fff', fontFamily: 'monospace', fontSize: '13px', fontWeight: '700' }}>
                       {booking.id?.slice(-10).toUpperCase()}
                     </div>
                   </div>
                   <div>
-                    <div style={{ color: '#667799', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>💺 Seats</div>
+                    <div style={{ color: '#a99e97', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>💺 Seats</div>
                     <div style={{ color: '#ffdd00', fontWeight: '700', fontSize: '14px' }}>
                       {booking.seatNumbers?.join(', ') || 'N/A'}
                     </div>
                   </div>
                   <div>
-                    <div style={{ color: '#667799', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>💰 Amount</div>
-                    <div style={{ color: '#00d4ff', fontWeight: '900', fontSize: '18px' }}>₹{booking.totalAmount}</div>
+                    <div style={{ color: '#a99e97', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>💰 Amount</div>
+                    <div style={{ color: '#efa75c', fontWeight: '900', fontSize: '18px' }}>₹{booking.totalAmount}</div>
                   </div>
                   <div>
-                    <div style={{ color: '#667799', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>🎭 Seats Count</div>
+                    <div style={{ color: '#a99e97', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>🎭 Seats Count</div>
                     <div style={{ color: '#fff', fontWeight: '700' }}>{booking.numberOfSeats} seat(s)</div>
                   </div>
                   <div>
-                    <div style={{ color: '#667799', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>📅 Booked On</div>
+                    <div style={{ color: '#a99e97', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>📅 Booked On</div>
                     <div style={{ color: '#fff', fontSize: '13px' }}>
                       {booking.bookingTime ? new Date(booking.bookingTime).toLocaleDateString('en-IN', {
                         day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -170,7 +170,7 @@ const BookingHistory = () => {
                     </div>
                   </div>
                   <div>
-                    <div style={{ color: '#667799', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>💳 Payment</div>
+                    <div style={{ color: '#a99e97', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>💳 Payment</div>
                     <div style={{ color: '#fff', fontSize: '13px' }}>{booking.paymentId ? 'Paid' : 'Pending'}</div>
                   </div>
                 </div>
@@ -179,10 +179,10 @@ const BookingHistory = () => {
                 <div style={{ display: 'flex', gap: '10px', borderTop: '1px solid #ffffff0a', paddingTop: '14px' }}>
                   {booking.status === 'CONFIRMED' && (
                     <button onClick={() => viewTicket(booking.id)} style={{
-                      padding: '8px 20px', background: 'linear-gradient(135deg, #00d4ff, #0066ff)',
+                      padding: '8px 20px', background: 'linear-gradient(135deg, #efa75c, #a74430)',
                       border: 'none', borderRadius: '8px', color: '#fff',
                       cursor: 'pointer', fontSize: '13px', fontWeight: '700',
-                      boxShadow: '0 0 15px #00d4ff33',
+                      boxShadow: '0 0 15px #efa75c33',
                     }}>🎟️ View Ticket</button>
                   )}
                   {booking.status === 'PENDING' && (
@@ -224,7 +224,7 @@ const BookingHistory = () => {
           <div style={{
             width: 'min(520px, 100%)',
             background: 'linear-gradient(180deg, #11192a 0%, #0b111d 100%)',
-            border: '1px solid #00d4ff33', borderRadius: '16px',
+            border: '1px solid #efa75c33', borderRadius: '16px',
             boxShadow: '0 20px 60px rgba(0,0,0,0.45)',
             overflow: 'hidden',
           }}>
@@ -243,11 +243,11 @@ const BookingHistory = () => {
 
             <div style={{ padding: '18px' }}>
               <div style={{
-                background: '#0f2135', border: '1px solid #00d4ff2f', borderRadius: '12px',
+                background: '#0f2135', border: '1px solid #efa75c2f', borderRadius: '12px',
                 padding: '14px', marginBottom: '14px',
               }}>
                 <div style={{ color: '#8fb0d8', fontSize: '12px', letterSpacing: '0.7px', textTransform: 'uppercase' }}>
-                  Refund Policy
+                  Simulated refund policy
                 </div>
                 <div style={{ color: '#fff', fontWeight: '700', fontSize: '20px', marginTop: '4px' }}>
                   {cancelDialog.preview.refundPercent}%
@@ -265,7 +265,7 @@ const BookingHistory = () => {
                   </div>
                 </div>
                 <div style={{ background: '#121c2b', border: '1px solid #ffffff14', borderRadius: '10px', padding: '10px' }}>
-                  <div style={{ color: '#8ea1bd', fontSize: '12px' }}>Refund Amount</div>
+                  <div style={{ color: '#8ea1bd', fontSize: '12px' }}>Simulated refund amount</div>
                   <div style={{ color: '#00e1a5', fontWeight: '900', marginTop: '4px', fontSize: '18px' }}>
                     Rs {cancelDialog.preview.refundAmount.toFixed(2)}
                   </div>
@@ -308,7 +308,7 @@ const BookingHistory = () => {
 
 const spinnerStyle = {
   width: '36px', height: '36px', margin: '0 auto',
-  border: '3px solid #ffffff11', borderTop: '3px solid #00d4ff',
+  border: '3px solid #ffffff11', borderTop: '3px solid #efa75c',
   borderRadius: '50%', animation: 'spin 0.8s linear infinite',
 };
 

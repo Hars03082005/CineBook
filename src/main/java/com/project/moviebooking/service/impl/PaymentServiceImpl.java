@@ -3,17 +3,15 @@ package com.project.moviebooking.service.impl;
 import com.project.moviebooking.dto.PaymentRequest;
 import com.project.moviebooking.model.Booking;
 import com.project.moviebooking.model.Payment;
-import com.project.moviebooking.model.Ticket;
 import com.project.moviebooking.patterns.PaymentContext;
 import com.project.moviebooking.repository.BookingRepository;
 import com.project.moviebooking.repository.PaymentRepository;
-import com.project.moviebooking.repository.SeatRepository;
-import com.project.moviebooking.repository.ShowRepository;
 import com.project.moviebooking.repository.UserRepository;
 import com.project.moviebooking.service.BookingService;
 import com.project.moviebooking.service.PaymentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -35,8 +33,6 @@ public class PaymentServiceImpl implements PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final BookingRepository bookingRepository;
-    private final SeatRepository    seatRepository;
-    private final ShowRepository    showRepository;
     private final UserRepository    userRepository;
 
     // SOLID: D — interface injected
@@ -51,6 +47,7 @@ public class PaymentServiceImpl implements PaymentService {
      * 4. Save payment record to MongoDB
      */
     @Override
+    @Transactional
     public Payment processPayment(PaymentRequest request, String userId) {
 
         Booking booking = bookingRepository.findById(request.getBookingId())
@@ -58,38 +55,26 @@ public class PaymentServiceImpl implements PaymentService {
                         "Booking not found: " + request.getBookingId()));
 
         if (!booking.getUserId().equals(userId)) {
-            throw new RuntimeException("Not authorized to pay for this booking.");
+            throw new org.springframework.security.access.AccessDeniedException("Not authorized to pay for this booking.");
         }
-        if ("CONFIRMED".equals(booking.getStatus())) {
-            throw new RuntimeException("Booking already paid.");
-        }
-        if ("CANCELLED".equals(booking.getStatus())) {
-            throw new RuntimeException("Cannot pay for a cancelled booking.");
-        }
-        if (booking.getHoldExpiresAt() != null && LocalDateTime.now().isAfter(booking.getHoldExpiresAt())) {
-            releaseSeatsForExpiredHold(booking);
-            booking.setStatus("EXPIRED");
-            booking.setPaymentState("PaymentFailed");
-            bookingRepository.save(booking);
-            throw new RuntimeException("Payment timeout: seat hold exceeded 10 minutes. Please rebook.");
-        }
-
-        booking.setPaymentState("ProcessingPayment");
-        bookingRepository.save(booking);
-
-        // ── Determine payment details ──
-        String detail = request.getUpiId() != null        ? request.getUpiId()
-                      : request.getCardNumber() != null   ? request.getCardNumber()
-                      : request.getBankName() != null     ? request.getBankName()
-                      : "demo@cinebook";
+        BookingServiceImpl.requirePayable(booking);
+        String detail = switch (request.getPaymentMethod()) {
+            case "CARD" -> "DEMO_CARD";
+            case "NET_BANKING" -> "Demo Bank";
+            case "UPI" -> "demo@cinebook";
+            case "WALLET" -> "Demo Wallet";
+            default -> throw new IllegalArgumentException("Unsupported simulated payment method.");
+        };
 
         // ── STRATEGY PATTERN: PaymentContext selects correct algorithm ──
         // ── ADAPTER PATTERN: runs through PaymentGatewayAdapter to ExternalPaymentAPI ──
-        String transactionId = paymentContext.executePayment(
+        String transactionId = request.isSimulateDecline() ? null : paymentContext.executePayment(
                 request.getPaymentMethod(), userId, booking.getTotalAmount(), detail);
 
         // ── Build payment record ──
         Payment payment = new Payment();
+        paymentRepository.findByBookingId(booking.getId())
+                .ifPresent(previous -> payment.setId(previous.getId()));
         payment.setBookingId(booking.getId());
         payment.setUserId(userId);
         payment.setBaseAmount(booking.getTotalAmount());
@@ -110,9 +95,8 @@ public class PaymentServiceImpl implements PaymentService {
                     .map(u -> u.getEmail()).orElse("customer@cinebook.com");
 
             // ── Confirm booking + issue ticket via FACTORY PATTERN ──
-            Ticket ticket = bookingService.confirmBookingAndIssueTicket(
+            bookingService.confirmBookingAndIssueTicket(
                     booking.getId(), saved.getId(), userEmail);
-            System.out.println("🎟️ [PAYMENT] Success. Ticket: " + ticket.getTicketCode());
 
             return saved;
         } else {
@@ -148,18 +132,4 @@ public class PaymentServiceImpl implements PaymentService {
         throw new RuntimeException("Only successful payments can be refunded.");
     }
 
-    private void releaseSeatsForExpiredHold(Booking booking) {
-        seatRepository.findByShowIdAndSeatNumberIn(booking.getShowId(), booking.getSeatNumbers())
-                .forEach(seat -> {
-                    seat.setBooked(false);
-                    seat.setBookedByUserId(null);
-                    seatRepository.save(seat);
-                });
-
-        showRepository.findById(booking.getShowId()).ifPresent(show -> {
-            show.getBookedSeats().removeAll(booking.getSeatNumbers());
-            show.setAvailableSeats(show.getAvailableSeats() + booking.getSeatNumbers().size());
-            showRepository.save(show);
-        });
-    }
 }

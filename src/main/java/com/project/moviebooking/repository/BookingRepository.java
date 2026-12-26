@@ -13,6 +13,9 @@ import java.util.List;
 @Repository
 public interface BookingRepository extends MongoRepository<Booking, String>, IBookingRepository {
 
+    List<Booking> findTop100ByStatusAndHoldExpiresAtLessThanEqualOrderByHoldExpiresAtAsc(
+            String status, java.time.LocalDateTime deadline);
+
     List<Booking> findByUserId(String userId);
 
     List<Booking> findByShowId(String showId);

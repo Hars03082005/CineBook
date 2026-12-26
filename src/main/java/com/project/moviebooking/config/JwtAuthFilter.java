@@ -51,7 +51,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             }
 
             String email = jwtUtil.extractEmail(token);
-            String role  = jwtUtil.extractRole(token);
 
             if (email != null &&
                 SecurityContextHolder.getContext().getAuthentication() == null) {
@@ -62,13 +61,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                         new UsernamePasswordAuthenticationToken(
                             email, null,
                             Collections.singletonList(
-                                new SimpleGrantedAuthority("ROLE_" + role))
+                                new SimpleGrantedAuthority("ROLE_" + userOpt.get().getRole()))
                         );
                     auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(auth);
                 }
             }
-        } catch (Exception ignored) {
+        } catch (io.jsonwebtoken.JwtException | IllegalArgumentException ignored) {
             // Invalid token — let it fall through as unauthenticated
         }
 

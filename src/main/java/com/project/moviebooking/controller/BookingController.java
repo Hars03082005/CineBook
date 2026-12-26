@@ -36,7 +36,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/bookings")
 @RequiredArgsConstructor
-@CrossOrigin(origins = {"http://localhost:3000", "http://localhost:5173"})
 public class BookingController {
 
     // ── SOLID: D — depends on INTERFACE, not implementation ──
@@ -57,7 +56,7 @@ public class BookingController {
 
         String userId = extractUserId(authHeader);
         Booking booking = bookingFacade.initiateBooking(request, userId);  // ← delegation
-        return ResponseEntity.ok(
+        return ResponseEntity.status(201).body(
                 ApiResponse.success("Seats reserved! Proceed to payment.", booking));
     }
 
@@ -81,7 +80,10 @@ public class BookingController {
      */
     @GetMapping("/user/{userId}")
     public ResponseEntity<ApiResponse<List<Booking>>> getBookingsByUser(
-            @PathVariable String userId) {
+            @PathVariable String userId, @RequestHeader("Authorization") String authorization) {
+        if (!userId.equals(extractUserId(authorization))) {
+            throw new org.springframework.security.access.AccessDeniedException("Booking access denied.");
+        }
         return ResponseEntity.ok(
                 ApiResponse.success("Bookings for user",
                 bookingFacade.getBookingsByUser(userId)));
@@ -92,9 +94,10 @@ public class BookingController {
      * Single booking by ID
      */
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<Booking>> getBooking(@PathVariable String id) {
+    public ResponseEntity<ApiResponse<Booking>> getBooking(@PathVariable String id, @RequestHeader("Authorization") String authorization) {
+        Booking booking = ownedBooking(id, authorization);
         return ResponseEntity.ok(
-                ApiResponse.success("Booking found", bookingFacade.getBookingById(id)));
+                ApiResponse.success("Booking found", booking));
     }
 
         /**
@@ -124,7 +127,7 @@ public class BookingController {
         CancellationPreview preview = bookingFacade.getRefundAmount(id, userId);
         Booking cancelled = bookingFacade.cancelBooking(id, userId);
         return ResponseEntity.ok(
-                ApiResponse.success("Booking cancelled. Refund processed: Rs " + preview.getRefundAmount(), cancelled));
+                ApiResponse.success("Booking cancelled. Simulated refund: Rs " + preview.getRefundAmount(), cancelled));
     }
 
     /**
@@ -142,7 +145,8 @@ public class BookingController {
      */
     @GetMapping("/{bookingId}/ticket")
     public ResponseEntity<ApiResponse<Ticket>> getTicketForBooking(
-            @PathVariable String bookingId) {
+            @PathVariable String bookingId, @RequestHeader("Authorization") String authorization) {
+        ownedBooking(bookingId, authorization);
         return ResponseEntity.ok(ApiResponse.success("Ticket",
                 bookingFacade.downloadTicket(bookingId)));
     }
@@ -158,6 +162,14 @@ public class BookingController {
     }
 
     // ── Helper: extract userId from JWT ──
+    private Booking ownedBooking(String id, String authorization) {
+        Booking booking = bookingFacade.getBookingById(id);
+        if (!booking.getUserId().equals(extractUserId(authorization))) {
+            throw new org.springframework.security.access.AccessDeniedException("Booking access denied.");
+        }
+        return booking;
+    }
+
     private String extractUserId(String authHeader) {
         String email = jwtUtil.extractEmail(authHeader.substring(7));
         return userProfileService.getUserByEmail(email).getId();

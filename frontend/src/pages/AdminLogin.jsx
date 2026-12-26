@@ -75,7 +75,7 @@ const AdminLogin = () => {
               marginBottom:'8px', letterSpacing:'0.5px', textTransform:'uppercase' }}>
               Admin Email
             </label>
-            <input type="email" required placeholder="admin@cinebook.com"
+            <input type="email" required placeholder="operator@example.test"
               value={form.email} onChange={e => setForm({...form, email: e.target.value})}
               style={{
                 width:'100%', padding:'12px 16px', background:'rgba(255,255,255,0.05)',

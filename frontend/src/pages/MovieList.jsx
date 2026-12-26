@@ -7,7 +7,7 @@ const genreConfig = {
   'Action':          { color: '#ff4466', bg: '#ff446620' },
   'Horror-Comedy':   { color: '#aa44ff', bg: '#aa44ff20' },
   'Action-Drama':    { color: '#ff6600', bg: '#ff660020' },
-  'Sci-Fi':          { color: '#00d4ff', bg: '#00d4ff20' },
+  'Sci-Fi':          { color: '#efa75c', bg: '#efa75c20' },
   'Action-Thriller': { color: '#ff2244', bg: '#ff224420' },
   'Drama':           { color: '#00cc88', bg: '#00cc8820' },
   'Comedy':          { color: '#ffdd00', bg: '#ffdd0020' },
@@ -65,7 +65,7 @@ export default function MovieList() {
   };
 
   return (
-    <div style={{ minHeight:'100vh', background:'#07070e', fontFamily:"'Segoe UI',sans-serif" }}>
+    <div style={{ minHeight:'100vh', background:'#111010', fontFamily:"'Segoe UI',sans-serif" }}>
       <Navbar theme="user" />
 
       {/* Hero Banner */}
@@ -74,11 +74,11 @@ export default function MovieList() {
         padding:'48px 24px 36px', textAlign:'center', borderBottom:'1px solid #ffffff11',
       }}>
         <h1 style={{ color:'#fff', fontSize:'36px', fontWeight:'900', margin:'0 0 8px',
-          background:'linear-gradient(135deg,#00d4ff,#aa66ff)', WebkitBackgroundClip:'text',
+          background:'linear-gradient(135deg,#efa75c,#aa66ff)', WebkitBackgroundClip:'text',
           WebkitTextFillColor:'transparent' }}>
           🎬 Now Showing
         </h1>
-        <p style={{ color:'#667799', margin:'0 0 24px' }}>
+        <p style={{ color:'#a99e97', margin:'0 0 24px' }}>
           {filtered.length} movies · Bengaluru
         </p>
 
@@ -104,7 +104,7 @@ export default function MovieList() {
               padding:'6px 18px', borderRadius:'20px', fontSize:'13px', fontWeight:'700',
               cursor:'pointer', border:'none', transition:'all 0.2s',
               background: activeGenre === g
-                ? (genreConfig[g]?.color || '#00d4ff')
+                ? (genreConfig[g]?.color || '#efa75c')
                 : 'rgba(255,255,255,0.06)',
               color: activeGenre === g ? '#fff' : '#aaa',
             }}>{g}</button>
@@ -114,20 +114,20 @@ export default function MovieList() {
             <button key={l} onClick={() => setLang(l)} style={{
               padding:'6px 16px', borderRadius:'20px', fontSize:'13px', fontWeight:'600',
               cursor:'pointer', border:'1px solid',
-              borderColor: activeLang === l ? '#00d4ff' : '#333',
-              background: activeLang === l ? '#00d4ff22' : 'transparent',
-              color: activeLang === l ? '#00d4ff' : '#666',
+              borderColor: activeLang === l ? '#efa75c' : '#333',
+              background: activeLang === l ? '#efa75c22' : 'transparent',
+              color: activeLang === l ? '#efa75c' : '#666',
             }}>{l}</button>
           ))}
         </div>
 
         {/* Movie Grid */}
         {loading ? (
-          <div style={{ textAlign:'center', padding:'80px', color:'#667799' }}>
+          <div style={{ textAlign:'center', padding:'80px', color:'#a99e97' }}>
             <div style={spinner} /><p style={{ marginTop:'16px' }}>Loading movies...</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div style={{ textAlign:'center', padding:'80px', color:'#667799' }}>
+          <div style={{ textAlign:'center', padding:'80px', color:'#a99e97' }}>
             <div style={{ fontSize:'64px', marginBottom:'16px' }}>🎭</div>
             <p>No movies found. Try a different filter.</p>
           </div>
@@ -183,7 +183,7 @@ export default function MovieList() {
                       {movie.title}
                     </h3>
                     <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'12px' }}>
-                      <span style={{ color:'#667799', fontSize:'12px' }}>
+                      <span style={{ color:'#a99e97', fontSize:'12px' }}>
                         {movie.language} · {movie.durationMinutes} min
                       </span>
                       <span style={{ color:'#ffaa00', fontSize:'12px' }}>
@@ -194,10 +194,10 @@ export default function MovieList() {
                       onClick={() => navigate(`/movies/${movie.id}/shows`)}
                       style={{
                         width:'100%', padding:'10px', borderRadius:'10px', border:'none',
-                        background:'linear-gradient(135deg, #00d4ff, #0066ff)',
+                        background:'linear-gradient(135deg, #efa75c, #a74430)',
                         color:'#fff', fontWeight:'800', fontSize:'14px',
                         cursor:'pointer', transition:'opacity 0.2s',
-                        boxShadow:'0 4px 15px #00d4ff33',
+                        boxShadow:'0 4px 15px #efa75c33',
                       }}
                       onMouseOver={e => e.target.style.opacity='0.85'}
                       onMouseOut={e  => e.target.style.opacity='1'}
@@ -218,6 +218,6 @@ export default function MovieList() {
 
 const spinner = {
   width:'36px', height:'36px', margin:'0 auto',
-  border:'3px solid #ffffff11', borderTop:'3px solid #00d4ff',
+  border:'3px solid #ffffff11', borderTop:'3px solid #efa75c',
   borderRadius:'50%', animation:'spin 0.8s linear infinite',
 };

@@ -23,4 +23,13 @@ public class NotificationService implements INotifiable {
     public void sendCancellationAlert(String bookingId, String userId, String reason) {
         System.out.println("[NOTIFICATION] Cancellation alert | booking=" + bookingId + " user=" + userId + " reason=" + reason);
     }
+
+    @org.springframework.transaction.event.TransactionalEventListener
+    public void onBookingCompleted(com.project.moviebooking.service.impl.BookingServiceImpl.BookingCompleted event) {
+        var booking = event.booking();
+        var ticket = event.ticket();
+        sendConfirmation(booking.getId(), booking.getUserId(), event.email(),
+                ticket.getMovieTitle(), ticket.getTicketCode(), booking.getTotalAmount(),
+                String.join(", ", booking.getSeatNumbers()));
+    }
 }

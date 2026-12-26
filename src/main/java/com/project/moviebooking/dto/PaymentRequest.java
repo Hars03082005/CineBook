@@ -13,11 +13,8 @@ public class PaymentRequest {
     private String bookingId;
 
     @NotBlank(message = "Payment method is required")
+    @jakarta.validation.constraints.Pattern(regexp = "UPI|CARD|WALLET|NET_BANKING")
     private String paymentMethod;  // UPI, CARD, WALLET, NET_BANKING
 
-    private String cardNumber;     // optional, simulated
-
-    private String upiId;          // optional, simulated
-
-    private String bankName;       // optional, for net banking
+    private boolean simulateDecline;
 }

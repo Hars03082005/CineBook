@@ -31,7 +31,6 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
-@CrossOrigin(origins = {"http://localhost:3000","http://localhost:3001","http://localhost:5173"})
 public class AdminController {
 
     private final MovieRepository   movieRepository;
@@ -47,6 +46,7 @@ public class AdminController {
     // ▶ MOVIE CRUD
     // ─────────────────────────────────────────────────────────────
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/movies")
     public ResponseEntity<ApiResponse<Movie>> addMovie(@RequestBody Movie movie) {
         movie.setActive(true);
@@ -58,6 +58,7 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("All movies", movieRepository.findAll()));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @PutMapping("/movies/{id}")
     public ResponseEntity<ApiResponse<Movie>> updateMovie(
             @PathVariable String id, @RequestBody Movie updated) {
@@ -74,6 +75,7 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("Movie updated", movieRepository.save(movie)));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @DeleteMapping("/movies/{id}")
     public ResponseEntity<ApiResponse<String>> deleteMovie(@PathVariable String id) {
         Movie movie = movieRepository.findById(id)
@@ -90,6 +92,7 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("Movie deactivated", id));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @DeleteMapping("/movies/{id}/hard")
     public ResponseEntity<ApiResponse<String>> hardDeleteMovie(@PathVariable String id) {
         movieRepository.deleteById(id);
@@ -100,6 +103,7 @@ public class AdminController {
     // ▶ THEATRE CRUD
     // ─────────────────────────────────────────────────────────────
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/theatres")
     public ResponseEntity<ApiResponse<Theatre>> addTheatre(@RequestBody Theatre theatre) {
         theatre.setActive(true);
@@ -112,6 +116,7 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("All theatres", theatreRepository.findAll()));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @PutMapping("/theatres/{id}")
     public ResponseEntity<ApiResponse<Theatre>> updateTheatre(
             @PathVariable String id, @RequestBody Theatre updated) {
@@ -125,6 +130,7 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("Theatre updated", theatreRepository.save(t)));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @DeleteMapping("/theatres/{id}")
     public ResponseEntity<ApiResponse<String>> deleteTheatre(@PathVariable String id) {
         Theatre t = theatreRepository.findById(id)
@@ -138,6 +144,7 @@ public class AdminController {
     // ▶ SHOW CRUD (with auto-seat generation + price update)
     // ─────────────────────────────────────────────────────────────
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/shows")
     public ResponseEntity<ApiResponse<Show>> addShow(@RequestBody Map<String, Object> body) {
         Show show = new Show();
@@ -145,7 +152,14 @@ public class AdminController {
         show.setTheatreId((String) body.get("theatreId"));
         show.setShowDate(LocalDate.parse((String) body.get("showDate")));
         show.setShowTime(LocalTime.parse((String) body.get("showTime")));
-        show.setPrice(Double.parseDouble(body.get("price").toString()));
+        double price = Double.parseDouble(String.valueOf(body.get("price")));
+        if (!Double.isFinite(price) || price <= 0) {
+            throw new IllegalArgumentException("Show price must be positive.");
+        }
+        if (!movieRepository.existsById(show.getMovieId()) || !theatreRepository.existsById(show.getTheatreId())) {
+            throw new IllegalArgumentException("Select an existing movie and theatre.");
+        }
+        show.setPrice(price);
         show.setAvailableSeats(150);
         show.setBookedSeats(new ArrayList<>());
         show.setActive(true);
@@ -176,6 +190,7 @@ public class AdminController {
      * Update show price (admin only)
      * Also updates all UNBOOKED seats' prices proportionally
      */
+    @org.springframework.transaction.annotation.Transactional
     @PutMapping("/shows/{id}")
     public ResponseEntity<ApiResponse<Show>> updateShow(
             @PathVariable String id, @RequestBody Map<String, Object> body) {
@@ -215,6 +230,7 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("Show updated", updated));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @DeleteMapping("/shows/{id}")
     public ResponseEntity<ApiResponse<String>> deleteShow(@PathVariable String id) {
         Show show = showRepository.findById(id)
@@ -236,11 +252,16 @@ public class AdminController {
     // ▶ SEAT MANAGEMENT — Admin can change seat type/price
     // ─────────────────────────────────────────────────────────────
 
+    @org.springframework.transaction.annotation.Transactional
     @PutMapping("/seats/{seatId}")
     public ResponseEntity<ApiResponse<Seat>> updateSeat(
             @PathVariable String seatId, @RequestBody Map<String, Object> body) {
         Seat seat = seatRepository.findById(seatId)
                 .orElseThrow(() -> new RuntimeException("Seat not found"));
+        if (seat.isBooked()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT, "Only available seats can be edited.");
+        }
         if (body.containsKey("seatType")) seat.setSeatType((String) body.get("seatType"));
         if (body.containsKey("price"))    seat.setPrice(Double.parseDouble(body.get("price").toString()));
         return ResponseEntity.ok(ApiResponse.success("Seat updated", seatRepository.save(seat)));

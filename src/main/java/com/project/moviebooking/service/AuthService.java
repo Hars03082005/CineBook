@@ -40,6 +40,9 @@ public class AuthService implements IAuthenticable {
      * OOP: Encapsulation — password is hashed before storage
      */
     public User register(RegisterRequest request) {
+        if (request.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("Password must be at most 72 UTF-8 bytes.");
+        }
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new RuntimeException("Email already registered: " + request.getEmail());
         }
@@ -49,10 +52,10 @@ public class AuthService implements IAuthenticable {
         user.setEmail(request.getEmail());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setPhone(request.getPhone());
-        user.setRole(request.getRole() != null ? request.getRole().toUpperCase() : "USER");
+        user.setRole("USER");
         user.setActive(true);
 
-        return userRepository.save(user);
+        return userRepository.insert(user);
     }
 
     /**
@@ -61,11 +64,10 @@ public class AuthService implements IAuthenticable {
     @Override
     public LoginResponse login(LoginRequest request) {
         User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException(
-                        "No account found with email: " + request.getEmail()));
+                .orElseThrow(() -> new IllegalArgumentException("Invalid email or password."));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            throw new RuntimeException("Incorrect password.");
+            throw new IllegalArgumentException("Invalid email or password.");
         }
         if (!user.isActive()) {
             throw new RuntimeException("Account is deactivated. Contact admin.");

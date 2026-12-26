@@ -390,8 +390,7 @@ High-level modules depend on abstractions, not concrete implementations.
 
 ### 21. Default Admin Credentials
 The project seeds an admin user on startup if one does not already exist.
-- Email: `admin@cinebook.com`
-- Password: `admin123`
+Use environment-based administrator initialization described in the README.
 
 ### 22. Running the Project
 #### Backend
